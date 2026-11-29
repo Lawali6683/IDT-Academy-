@@ -78,6 +78,23 @@ h2.t{font:800 clamp(28px,6vw,44px)/1.1 Syne,sans-serif;margin-bottom:26px}
 .l4 .ini{background:repeating-linear-gradient(45deg,#0e7490 0 10px,#155e75 10px 20px);color:#cffafe;border:1px solid #67e8f9;border-radius:18px}
 .l5{background:linear-gradient(160deg,#4c0519,#7c2d12);border:1px solid #fcd34d;box-shadow:0 20px 44px #f59e0b44}
 .l5 img{border-radius:18px;box-shadow:0 12px 28px #0006}.l5 .ro{color:#fcd34d}
+#awards{background:linear-gradient(180deg,#fff7ed,#fdf4ff);color:var(--ink)}
+#awards h2{font:700 clamp(28px,6vw,44px)/1.1 'Space Grotesk',sans-serif;margin-bottom:8px}
+.aw{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:22px}
+.A{background:#fff;border-radius:22px;overflow:hidden;border:1px solid #e7e3f7;box-shadow:0 18px 40px #1e1b4b22;display:flex;flex-direction:column;transition:transform .3s,box-shadow .3s}
+.A:hover{transform:translateY(-8px);box-shadow:0 26px 50px #1e1b4b33}
+.A .im{display:block;position:relative;background:#0f0a2e;padding:14px}
+.A .im img{width:100%;height:300px;object-fit:contain;border-radius:8px;background:#fff}
+.A .im span{position:absolute;right:24px;bottom:24px;background:rgba(15,10,46,.88);color:#fff;font:500 10px 'JetBrains Mono',monospace;padding:5px 10px;border-radius:99px}
+.A .bd{padding:20px 22px 24px;font-size:13.5px;flex:1}
+.A .k{font:500 11px 'JetBrains Mono',monospace;letter-spacing:1.5px;text-transform:uppercase}
+.A h3{font:700 19px/1.25 'Space Grotesk',sans-serif;margin:6px 0 2px}
+.A .by{color:#6d6a8a;font-size:12.5px;margin-bottom:10px}
+.A .why{border-left:3px solid;padding-left:12px;margin-top:10px}
+.A .meta{margin-top:12px;font:500 11px 'JetBrains Mono',monospace;color:#6d6a8a}
+.a1 .k{color:#b45309}.a1 .why{border-color:#f59e0b}
+.a2 .k{color:#0e7490}.a2 .why{border-color:#06b6d4}
+.a3 .k{color:#6d28d9}.a3 .why{border-color:#7c3aed}
 #learn{background:#fff;color:var(--ink)}
 #learn h2{font:700 clamp(28px,6vw,44px)/1.1 'Space Grotesk',sans-serif;margin-bottom:8px}
 .sub{color:#6d6a8a;margin-bottom:28px;max-width:620px}
@@ -134,7 +151,7 @@ details[open] summary::after{content:"−"}details p{margin-top:8px;color:#6d6a8
 <div id="bar"></div>
 <nav>
 <div class="nb"><img src="https://i.imgur.com/vLaejQ7.png" alt="IDT Academy logo"><b>IDT <i>Academy</i></b><a class="home" href="index.html"><i class="fa-solid fa-house"></i> Home</a></div>
-<div class="chips"><a href="#story">Story</a><a href="#team">Leadership</a><a href="#learn">How it works</a><a href="#rewards">Rewards</a><a href="#partners">Partners</a><a href="#trust">Trust</a><a href="#contact">Contact</a></div>
+<div class="chips"><a href="#story">Story</a><a href="#team">Leadership</a><a href="#awards">Recognition</a><a href="#learn">How it works</a><a href="#rewards">Rewards</a><a href="#partners">Partners</a><a href="#trust">Trust</a><a href="#contact">Contact</a></div>
 </nav>
 
 <header class="hero">
@@ -176,6 +193,17 @@ details[open] summary::after{content:"−"}details p{margin-top:8px;color:#6d6a8
 <div class="L l4"><img src="https://i.imgur.com/okNgFSO.jpeg" alt="Jalaluddeen Muhammad Kabir"><h3>Jalaluddeen Muhammad Kabir</h3><div class="ro">General Manager</div><p>Runs the academy’s daily operations and student support, keeping learners guided and the platform running smoothly every day.</p></div>
 <div class="L l5"><img src="https://i.imgur.com/vLDKroJ.jpeg" alt="Elaine Ezekiel Ette"><h3>Elaine Ezekiel Ette</h3><div class="ro">Digital Marketing</div><p>Drives the academy’s digital marketing and online visibility. Based in Akwa Ibom State, Nigeria.</p><a href="mailto:elaineette878@gmail.com">elaineette878@gmail.com</a><a href="tel:+2349138738857">+234 913 873 8857</a></div>
 </div></div></section>
+
+<section id="awards"><div class="w rv">
+<div class="tag" style="color:#b45309">Recognition</div>
+<h2>Certificates IDT Academy has received</h2>
+<p class="sub">Three certificates of recognition awarded to IDT Academy by international organisations. Tap an image to open the full certificate.</p>
+<div class="aw">
+<article class="A a1"><a class="im" href="https://i.imgur.com/p4O2NzN.jpeg" target="_blank" rel="noopener"><img src="https://i.imgur.com/p4O2NzN.jpeg" alt="Honorary Doctorate certificate awarded to IDT Academy" loading="lazy" decoding="async"><span>VIEW FULL</span></a><div class="bd"><div class="k">Honorary Doctorate</div><h3>Egyptian International Association for Peace and Human Sciences</h3><div class="by">Signed by Amb. Dr. Ibtessam Ebraiby</div><div class="why"><b>Why it was given:</b> The association honours literary figures and distinguished cadres of its competent members. This honorary doctorate certificate was issued to IDT Academy in that recognition.</div></div></article>
+<article class="A a2"><a class="im" href="https://i.imgur.com/PgVRTwm.jpeg" target="_blank" rel="noopener"><img src="https://i.imgur.com/PgVRTwm.jpeg" alt="UN-PAF certificate of membership awarded to IDT Academy" loading="lazy" decoding="async"><span>VIEW FULL</span></a><div class="bd"><div class="k">Certificate of Membership</div><h3>United Nations Peace Ambassadors Foundation (UN-PAF)</h3><div class="by">Signed by Amb. Dr. Sh. Azimi</div><div class="why"><b>Why it was given:</b> IDT Academy was acknowledged as a peacekeeper with UN-PAF for contributing morally to peace development and online advocacy through the foundation’s media platforms.</div><div class="meta">DATED 22.02.2026</div></div></article>
+<article class="A a3"><a class="im" href="https://i.imgur.com/0qYZHu9.jpeg" target="_blank" rel="noopener"><img src="https://i.imgur.com/0qYZHu9.jpeg" alt="Certificate of thanks and appreciation awarded to IDT Academy" loading="lazy" decoding="async"><span>VIEW FULL</span></a><div class="bd"><div class="k">Thanks and Appreciation</div><h3>Al-Mustafa Academy for Culture &amp; Literature</h3><div class="by">Signed by Dr. Rania Al Sheikh and Dr. Mostafa Disouki</div><div class="why"><b>Why it was given:</b> In recognition of IDT Academy’s efforts in spreading poetry, literature and thought, and its continuous participation in advancing culture and serving society.</div></div></article>
+</div>
+</div></section>
 
 <section id="learn"><div class="w rv">
 <div class="tag" style="color:#7c3aed">What makes us different</div>
