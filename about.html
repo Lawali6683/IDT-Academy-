@@ -95,6 +95,10 @@ h2.t{font:800 clamp(28px,6vw,44px)/1.1 Syne,sans-serif;margin-bottom:26px}
 .a1 .k{color:#b45309}.a1 .why{border-color:#f59e0b}
 .a2 .k{color:#0e7490}.a2 .why{border-color:#06b6d4}
 .a3 .k{color:#6d28d9}.a3 .why{border-color:#7c3aed}
+.lb{position:fixed;inset:0;z-index:400;display:none;align-items:center;justify-content:center;padding:64px 12px 20px;background:rgba(5,3,20,.94)}
+.lb.on{display:flex;animation:fd .25s}
+.lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;background:#fff;box-shadow:0 20px 60px #000a}
+.lb button{position:absolute;top:12px;right:12px;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:#f43f5e;color:#fff;font:700 26px/1 Poppins,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center}
 #learn{background:#fff;color:var(--ink)}
 #learn h2{font:700 clamp(28px,6vw,44px)/1.1 'Space Grotesk',sans-serif;margin-bottom:8px}
 .sub{color:#6d6a8a;margin-bottom:28px;max-width:620px}
@@ -204,6 +208,8 @@ details[open] summary::after{content:"−"}details p{margin-top:8px;color:#6d6a8
 <article class="A a3"><a class="im" href="https://i.imgur.com/0qYZHu9.jpeg" target="_blank" rel="noopener"><img src="https://i.imgur.com/0qYZHu9.jpeg" alt="Certificate of thanks and appreciation awarded to IDT Academy" loading="lazy" decoding="async"><span>VIEW FULL</span></a><div class="bd"><div class="k">Thanks and Appreciation</div><h3>Al-Mustafa Academy for Culture &amp; Literature</h3><div class="by">Signed by Dr. Rania Al Sheikh and Dr. Mostafa Disouki</div><div class="why"><b>Why it was given:</b> In recognition of IDT Academy’s efforts in spreading poetry, literature and thought, and its continuous participation in advancing culture and serving society.</div></div></article>
 </div>
 </div></section>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Certificate preview"><button type="button" id="lbx" aria-label="Close">&times;</button><img id="lbi" src="" alt=""></div>
 
 <section id="learn"><div class="w rv">
 <div class="tag" style="color:#7c3aed">What makes us different</div>
@@ -557,6 +563,12 @@ var tb=document.querySelectorAll('#tabs button'),pn=document.querySelectorAll('.
 tb.forEach(function(b,i){b.onclick=function(){tb.forEach(function(x){x.classList.remove('on')});pn.forEach(function(x){x.classList.remove('on')});b.classList.add('on');pn[i].classList.add('on')}});
 var els=document.querySelectorAll('.rv');
 if('IntersectionObserver' in window){var io=new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}})},{threshold:.08});els.forEach(function(e){io.observe(e)})}else{els.forEach(function(e){e.classList.add('in')})}
+var lb=document.getElementById('lb'),lbi=document.getElementById('lbi'),lbx=document.getElementById('lbx');
+function closeLb(){lb.classList.remove('on');lbi.removeAttribute('src');document.body.style.overflow=''}
+document.querySelectorAll('.A .im').forEach(function(a){a.addEventListener('click',function(ev){ev.preventDefault();var im=a.querySelector('img');lbi.src=a.getAttribute('href');lbi.alt=im?im.alt:'';lb.classList.add('on');document.body.style.overflow='hidden'})});
+lbx.addEventListener('click',closeLb);
+lb.addEventListener('click',function(ev){if(ev.target===lb)closeLb()});
+document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&lb.classList.contains('on'))closeLb()});
 })();
 </script>
 </body>
