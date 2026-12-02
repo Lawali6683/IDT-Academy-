@@ -88,6 +88,20 @@
 input, select, textarea, button { -webkit-appearance: none; appearance: none; }
 select { background-image: linear-gradient(45deg, transparent 50%, var(--navy) 50%), linear-gradient(135deg, var(--navy) 50%, transparent 50%); background-position: calc(100% - 20px) 55%, calc(100% - 14px) 55%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 36px; }
 input[type="checkbox"] { -webkit-appearance: auto; appearance: auto; }
+
+html, body { max-width: 100%; overflow-x: hidden; }
+.wrap { grid-template-columns: minmax(0, 1fr); width: 100%; }
+.wrap > *, .card, .stat, .profile, .balance, .commission { min-width: 0; max-width: 100%; }
+.stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.profile > div { min-width: 0; overflow-wrap: anywhere; }
+.chart { width: 100%; max-width: 100%; }
+.bar { flex: 1 0 20px; }
+.copy-row code { min-width: 0; overflow-wrap: anywhere; }
+.id-preview { position: relative; width: 100%; aspect-ratio: 1012 / 638; border-radius: 18px; overflow: hidden; background: var(--bg); box-shadow: var(--shadow); }
+.id-preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity 0.35s ease; }
+.id-preview img.off { opacity: 0; pointer-events: none; }
+.id-skel { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 13px; text-align: center; padding: 12px; }
+.balance-row .btn { flex: 1 1 auto; }
 </style>
 </head>
 <body>
@@ -140,9 +154,10 @@ input[type="checkbox"] { -webkit-appearance: auto; appearance: auto; }
 
   <section class="card stack">
     <h2><i class="fa-solid fa-id-card"></i> Your ID card</h2>
-    <p class="sub" style="margin:0">View or download your ID card (front and back) at any time.</p>
+    <div class="id-preview" id="idPreview"><div class="id-skel"><span><i class="fa-solid fa-spinner fa-spin"></i> Preparing your card...</span></div></div>
     <div class="balance-row">
-      <button class="btn btn-navy btn-small" id="idView"><i class="fa-solid fa-eye"></i> View</button>
+      <button class="btn btn-navy btn-small" id="idFlip"><i class="fa-solid fa-rotate"></i> Show back</button>
+      <button class="btn btn-outline btn-small" id="idView"><i class="fa-solid fa-expand"></i> Full view</button>
       <button class="btn btn-outline btn-small" id="idPng"><i class="fa-solid fa-image"></i> PNG</button>
       <button class="btn btn-outline btn-small" id="idPdf"><i class="fa-solid fa-file-pdf"></i> PDF</button>
     </div>
@@ -347,6 +362,7 @@ async function load() {
   }
   state = out;
   render();
+  loadCardPreview();
 }
 
 async function verifyAccount() {
@@ -503,13 +519,33 @@ async function pdfAction(fn, btn) {
   btn.disabled = false;
   btn.innerHTML = old;
 }
+let cardSides = null;
+
+async function loadCardPreview() {
+  try {
+    cardSides = await cardImages(state.profile);
+    $('idPreview').innerHTML = '<img id="idFront" src="' + cardSides.front + '" alt="ID card front"><img id="idBack" class="off" src="' + cardSides.back + '" alt="ID card back">';
+  } catch (e) {
+    $('idPreview').innerHTML = '<div class="id-skel">Could not prepare your card. Tap Full view to try again.</div>';
+  }
+}
+
+$('idFlip').addEventListener('click', () => {
+  const f = $('idFront');
+  const b = $('idBack');
+  if (!f || !b) return;
+  f.classList.toggle('off');
+  b.classList.toggle('off');
+  $('idFlip').innerHTML = '<i class="fa-solid fa-rotate"></i> ' + (f.classList.contains('off') ? 'Show front' : 'Show back');
+});
+
 $('idPng').addEventListener('click', function () { pdfAction(downloadCardPng, this); });
 $('idPdf').addEventListener('click', function () { pdfAction(downloadCardPdf, this); });
 $('idView').addEventListener('click', async () => {
   $('idBody').innerHTML = '<div class="empty"><i class="fa-solid fa-spinner fa-spin"></i>Preparing card...</div>';
   toggle('idOverlay', true);
   try {
-    const img = await cardImages(state.profile);
+    const img = cardSides || await cardImages(state.profile);
     $('idBody').innerHTML = '<img class="card-img" src="' + img.front + '" alt="Front"><img class="card-img" src="' + img.back + '" alt="Back">';
   } catch (e) {
     $('idBody').innerHTML = '<div class="empty">Could not create the card.</div>';
