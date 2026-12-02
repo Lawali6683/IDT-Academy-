@@ -228,9 +228,16 @@ function toggle(id, open) {
   document.body.style.overflow = open ? 'hidden' : '';
 }
 
-function goLogin() {
+function goLogin(message) {
   localStorage.removeItem('idt_user');
+  if (message) sessionStorage.setItem('idt_login_msg', message);
   window.location.replace('login.html');
+}
+
+function showFail(message) {
+  document.querySelector('main.wrap').innerHTML = '<section class="card success-card"><div class="success-icon" style="background:linear-gradient(135deg,#ef4457,#dc3545)"><i class="fa-solid fa-triangle-exclamation"></i></div><h2>Could not load your dashboard</h2><p class="sub" style="margin:0">' + esc(message) + '</p><div class="action-stack"><button class="btn btn-navy btn-block" id="retryBtn"><i class="fa-solid fa-rotate"></i> Try again</button><button class="btn btn-outline btn-block" id="failLogout"><i class="fa-solid fa-right-from-bracket"></i> Logout</button></div></section>';
+  $('retryBtn').addEventListener('click', () => window.location.reload());
+  $('failLogout').addEventListener('click', async () => { await supabase.auth.signOut(); goLogin(); });
 }
 
 function bindCopy(btnId, getText, msg) {
@@ -319,11 +326,24 @@ async function load() {
   if (!session) return goLogin();
   userId = session.user.id;
 
-  const res = await fetch('/api/amb', { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token } });
-  const out = await res.json().catch(() => ({}));
-  if (res.status === 401 || res.status === 403 || !out.success) {
+  let res;
+  try {
+    res = await fetch('/api/amb', { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token } });
+  } catch (e) {
+    return showFail('Network error. Check your connection and try again.');
+  }
+  const out = await res.json().catch(() => null);
+
+  if (res.status === 401) {
     await supabase.auth.signOut();
-    return goLogin();
+    return goLogin('Your session has expired. Please log in again.');
+  }
+  if (res.status === 403) {
+    await supabase.auth.signOut();
+    return goLogin('This account is not an Ambassador account.');
+  }
+  if (!out || !out.success) {
+    return showFail((out && out.error) || ('The dashboard service did not respond correctly (status ' + res.status + '). Make sure functions/api/amb.js is deployed.'));
   }
   state = out;
   render();
@@ -338,7 +358,7 @@ async function verifyAccount() {
   box.className = 'verify loading';
   box.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verifying account...';
   try {
-    const res = await fetch('/api/virify?accountNumber=' + encodeURIComponent(acc) + '&bankCode=' + encodeURIComponent(bank));
+    const res = await fetch('/api/verify?accountNumber=' + encodeURIComponent(acc) + '&bankCode=' + encodeURIComponent(bank));
     const d = await res.json();
     if (d.requestSuccessful && d.responseBody && d.responseBody.accountName) {
       verifiedName = d.responseBody.accountName;
@@ -504,7 +524,7 @@ $('logoutBtn').addEventListener('click', async (e) => {
   goLogin();
 });
 
-load().catch(() => goLogin()).finally(() => $('loader').classList.add('off'));
+load().catch(() => showFail('Something went wrong while loading. Please try again.')).finally(() => $('loader').classList.add('off'));
 </script>
 </body>
 </html>
