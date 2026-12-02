@@ -1,5 +1,8 @@
 const H2C = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
 const PDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+const FOUNDER = 'Comrd Haruna Lawali';
+const SIGN = 'https://i.imgur.com/Dn277XJ.png';
+const LOGO = 'https://i.imgur.com/pk3ezM5.png';
 
 function esc(v) {
   const d = document.createElement('div');
@@ -20,100 +23,97 @@ function loadScript(src) {
 
 function fmtDate(v) {
   const d = v ? new Date(v) : new Date();
-  return d.toLocaleDateString('en-NG', { day: '2-digit', month: 'long', year: 'numeric' });
+  return (isNaN(d.getTime()) ? new Date() : d).toLocaleDateString('en-NG', { day: '2-digit', month: 'long', year: 'numeric' });
 }
 
-function sections() {
-  return [
-    ['1. Nauyin Ambassador', [
-      'Wakiltar IDT Academy a jiharsa, ƙaramar hukumarsa, makaranta ko al\'ummarsa.',
-      'Tallata darussa da ayyukan IDT Academy ta hanyar gaskiya da mutunci.',
-      'Wayar da kan mutane game da damar koyon sana\'o\'in digital.',
-      'Taimakawa masu sha\'awar karatu su samu bayanan da suka dace.'
-    ]],
-    ['2. Ladan Ambassador', [
-      'Ambassador zai samu 10% commission na kuɗin karatun duk ɗalibin da ya kawo, idan ɗalibin ya biya.',
-      'Ana lissafin commission ne bisa ainihin kuɗin da IDT Academy ta karɓa.',
-      'Dole ne a tabbatar da cewa ɗalibin Ambassador ne ya kawo ta hanyar referral link, code ko wata hanyar da Academy ta amince da ita.',
-      'Ba za a biya commission kan ɗalibin da bai biya kuɗin karatu ba.',
-      'Ana biyan commission ne ta online bisa tsarin biyan kuɗin da IDT Academy ta sanar.'
-    ]],
-    ['3. Dokokin Aiki', [
-      'Ambassador ba zai yi amfani da ƙarya ko yaudara wajen tallata Academy ba.',
-      'Ba zai karɓi kuɗin ɗalibai a madadin Academy ba sai da izini.',
-      'Ba zai sauya farashin darussa ko yin alkawarin da Academy ba ta amince da shi ba.',
-      'Dole ne ya kiyaye mutunci da sunan IDT Academy.',
-      'Ba zai yi amfani da tambarin Academy ko bayananta wajen wani aiki ba tare da izini ba.'
-    ]],
-    ['4. Matsayin Ambassador', [
-      'Ambassador wakilin tallata IDT Academy ne, ba ma\'aikacin gwamnati ko cikakken ma\'aikacin Academy ba.',
-      'Wannan yarjejeniya ba ta ba Ambassador ikon yin magana ko ɗaukar alƙawari a madadin Academy ba tare da izini ba.',
-      'Zama Ambassador ba ya nufin an ba shi albashi; ladan da aka amince da shi shi ne commission na 10%.'
-    ]],
-    ['5. Soke Wakilci', [
-      'IDT Academy na da damar dakatar da wakilcin Ambassador idan ya karya dokokin yarjejeniyar, ya yi amfani da sunan Academy ba daidai ba, ko ya aikata zamba.'
-    ]],
-    ['6. Amincewa', [
-      'Ta hanyar sanya hannu a ƙasa, Ambassador ya tabbatar cewa ya karanta, ya fahimta kuma ya amince da waɗannan dokoki.'
-    ]]
-  ];
+const SECTIONS = [
+  ['1. Responsibilities of the Ambassador', [
+    'Represent IDT Academy in his or her state, local government area, school or community.',
+    'Promote the courses and services of IDT Academy honestly and with integrity.',
+    'Create awareness about opportunities to learn digital skills.',
+    'Help interested learners get the right information.'
+  ]],
+  ['2. Ambassador Reward', [
+    'The Ambassador earns a 10% commission on the course fee of every student he or she refers, once the student has paid.',
+    'Commission is calculated on the actual amount received by IDT Academy.',
+    'A student must be confirmed as referred by the Ambassador through a referral link, referral code or another method approved by the Academy.',
+    'No commission is paid on a student who has not paid the course fee.',
+    'Commissions are paid online according to the payment process announced by IDT Academy.'
+  ]],
+  ['3. Rules of Conduct', [
+    'The Ambassador will not use lies or deception to promote the Academy.',
+    'The Ambassador will not collect money from students on behalf of the Academy without permission.',
+    'The Ambassador will not change course prices or make promises the Academy has not approved.',
+    'The Ambassador must protect the dignity and name of IDT Academy.',
+    'The Ambassador will not use the Academy logo or information for any other purpose without permission.'
+  ]],
+  ['4. Status of the Ambassador', [
+    'The Ambassador is a promotional representative of IDT Academy, not a government employee or a full employee of the Academy.',
+    'This agreement does not allow the Ambassador to speak or make commitments on behalf of the Academy without permission.',
+    'Being an Ambassador does not mean receiving a salary. The agreed reward is the 10% commission.'
+  ]],
+  ['5. Termination', [
+    'IDT Academy may suspend or end an Ambassador\'s representation if the Ambassador breaks this agreement, misuses the Academy name or commits fraud.'
+  ]],
+  ['6. Acceptance', [
+    'By signing below, the Ambassador confirms that he or she has read, understood and agreed to these rules.'
+  ]]
+];
+
+function sectionHtml(s) {
+  return '<h3 style="margin:18px 0 8px;color:#0a1f5c;font-size:16px">' + s[0] + '</h3><ul style="margin:0;padding-left:22px">' +
+    s[1].map((t) => '<li style="margin-bottom:6px">' + t + '</li>').join('') + '</ul>';
 }
 
-function buildNode(d) {
-  const body = sections().map((s) =>
-    '<h3 style="margin:14px 0 6px;color:#0a1f5c;font-size:15px">' + s[0] + '</h3><ul style="margin:0;padding-left:20px">' +
-    s[1].map((t) => '<li style="margin-bottom:4px">' + t + '</li>').join('') + '</ul>'
-  ).join('');
+function shell(inner, n) {
+  return '<div style="position:fixed;left:-9999px;top:0;width:794px;height:1123px;box-sizing:border-box;background:#fff;color:#0d1b3d;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;padding:40px 56px 0;border-top:12px solid #0a1f5c;display:flex;flex-direction:column;overflow:hidden">' +
+    '<img src="' + LOGO + '" crossorigin="anonymous" style="position:absolute;left:50%;top:50%;width:480px;margin:-190px 0 0 -240px;opacity:0.05">' +
+    '<div style="position:relative;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #f6b800;padding-bottom:14px"><img src="' + LOGO + '" crossorigin="anonymous" style="height:64px"><div style="text-align:right"><div style="font-weight:800;font-size:18px;color:#0a1f5c">IDT ACADEMY</div><div style="font-size:12px;color:#8a6500;font-weight:700;letter-spacing:1px">DIGITAL AMBASSADORS PROGRAM</div></div></div>' +
+    '<div style="position:relative;flex:1">' + inner + '</div>' +
+    '<div style="position:relative;border-top:3px solid #f6b800;padding:12px 0 18px;display:flex;justify-content:space-between;font-size:12px;color:#5d6a8c"><span>IDT Academy – Learn Beyond the Limit &nbsp;|&nbsp; https://idtacademy.com.ng</span><span>Page ' + n + ' of 2</span></div></div>';
+}
 
-  const node = document.createElement('div');
-  node.style.cssText = 'position:fixed;left:-9999px;top:0;width:794px;background:#fff;color:#0d1b3d;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;padding:40px 46px;border-top:10px solid #0a1f5c';
-  node.innerHTML =
-    '<div style="display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #f6b800;padding-bottom:14px">' +
-    '<img src="https://i.imgur.com/pk3ezM5.png" crossorigin="anonymous" style="height:64px">' +
-    '<div style="text-align:right"><div style="font-weight:800;font-size:17px;color:#0a1f5c">IDT ACADEMY</div><div style="font-size:12px;color:#8a6500;font-weight:700">DIGITAL AMBASSADORS PROGRAM</div></div></div>' +
-    '<h2 style="text-align:center;color:#0a1f5c;margin:18px 0 4px;font-size:18px">DOKOKI DA YARJEJENIYAR AMBASSADOR</h2>' +
-    '<p style="text-align:center;color:#5d6a8c;margin:0 0 10px">Wannan yarjejeniya tana tsakanin IDT Academy da wanda ya amince ya zama Ambassador na Academy.</p>' +
-    body +
-    '<h3 style="margin:18px 0 8px;color:#0a1f5c;font-size:15px;border-top:2px solid #e3e9f8;padding-top:14px">BAYANAN AMBASSADOR</h3>' +
-    '<div style="display:flex;gap:18px;align-items:flex-start">' +
-    (d.photo_url ? '<img src="' + esc(d.photo_url) + '" crossorigin="anonymous" style="width:110px;height:130px;object-fit:cover;border:3px solid #f6b800;border-radius:8px">' : '') +
-    '<table style="border-collapse:collapse;font-size:13px;flex:1">' +
-    [['Cikakken suna', d.full_name], ['Jiha', d.state], ['Ƙaramar Hukuma', d.lga], ['Lambar waya', d.phone], ['Email', d.email], ['Ambassador ID', d.amb_card_id], ['Referral Code', d.referral_code]]
-      .map((r) => '<tr><td style="padding:4px 10px 4px 0;color:#5d6a8c;white-space:nowrap">' + r[0] + ':</td><td style="padding:4px 0;font-weight:700;border-bottom:1px solid #e3e9f8">' + esc(r[1] || 'N/A') + '</td></tr>').join('') +
-    '</table></div>' +
-    '<div style="display:flex;gap:30px;margin-top:26px">' +
-    '<div style="flex:1"><div style="font-weight:800;color:#0a1f5c">SA HANNUN JARABAWA</div><div style="margin-top:34px;border-top:1px solid #0d1b3d;padding-top:4px">Ambassador: ' + esc(d.full_name) + '</div><div style="margin-top:8px">Date: ' + fmtDate(d.agreement_date) + '</div></div>' +
-    '<div style="flex:1"><div style="font-weight:800;color:#0a1f5c">A MADADIN IDT ACADEMY</div><div style="margin-top:34px;border-top:1px solid #0d1b3d;padding-top:4px">Suna: Ubaida Aliyu</div><div>Matsayi: CEO, IDT Academy</div><div style="margin-top:8px">Date: ' + fmtDate(d.agreement_date) + '</div></div></div>' +
-    '<p style="text-align:center;margin-top:26px;color:#5d6a8c;font-size:12px;border-top:3px solid #f6b800;padding-top:10px">IDT Academy – Learn Beyond the Limit &nbsp;|&nbsp; https://idtacademy.com.ng</p>';
-  return node;
+function pageOne() {
+  return '<h2 style="text-align:center;color:#0a1f5c;margin:26px 0 6px;font-size:21px;letter-spacing:0.5px">AMBASSADOR RULES AND AGREEMENT</h2>' +
+    '<p style="text-align:center;color:#5d6a8c;margin:0 0 6px">This agreement is between IDT Academy and the person who has agreed to become an Ambassador of the Academy.</p>' +
+    SECTIONS.slice(0, 3).map(sectionHtml).join('');
+}
+
+function pageTwo(d) {
+  const rows = [['Full name', d.full_name], ['State', d.state], ['Local Government', d.lga], ['Phone number', d.phone], ['Email', d.email], ['Ambassador ID', d.amb_card_id], ['Referral code', d.referral_code]]
+    .map((r) => '<tr><td style="padding:5px 12px 5px 0;color:#5d6a8c;white-space:nowrap">' + r[0] + ':</td><td style="padding:5px 0;font-weight:700;border-bottom:1px solid #e3e9f8">' + esc(r[1] || 'N/A') + '</td></tr>').join('');
+  const photo = d.photo_url ? '<img src="' + esc(d.photo_url) + '" crossorigin="anonymous" style="width:120px;height:146px;object-fit:cover;border:3px solid #f6b800;border-radius:8px;flex:0 0 auto">' : '';
+  return SECTIONS.slice(3).map(sectionHtml).join('') +
+    '<h3 style="margin:26px 0 10px;color:#0a1f5c;font-size:16px;border-top:2px solid #e3e9f8;padding-top:18px">AMBASSADOR DETAILS</h3>' +
+    '<div style="display:flex;gap:20px;align-items:flex-start">' + photo + '<table style="border-collapse:collapse;flex:1;font-size:14px">' + rows + '</table></div>' +
+    '<div style="display:flex;gap:40px;margin-top:34px">' +
+    '<div style="flex:1"><div style="font-weight:800;color:#0a1f5c;font-size:13px;letter-spacing:0.5px">AMBASSADOR SIGNATURE</div><div style="height:64px"></div><div style="border-top:1px solid #0d1b3d;padding-top:5px;font-weight:700">' + esc(d.full_name) + '</div><div style="margin-top:6px;color:#5d6a8c">Date: ' + fmtDate(d.agreement_date) + '</div></div>' +
+    '<div style="flex:1"><div style="font-weight:800;color:#0a1f5c;font-size:13px;letter-spacing:0.5px">ON BEHALF OF IDT ACADEMY</div><div style="height:64px;display:flex;align-items:flex-end"><img src="' + SIGN + '" crossorigin="anonymous" style="max-height:62px;max-width:200px"></div><div style="border-top:1px solid #0d1b3d;padding-top:5px;font-weight:700">' + FOUNDER + '</div><div>Founder, IDT Academy</div><div style="margin-top:6px;color:#5d6a8c">Date: ' + fmtDate(d.agreement_date) + '</div></div></div>';
+}
+
+async function renderPage(html) {
+  const wrap = document.createElement('div');
+  wrap.innerHTML = html;
+  const node = wrap.firstChild;
+  document.body.appendChild(node);
+  try {
+    await Promise.all(Array.from(node.querySelectorAll('img')).map((img) => img.complete ? null : new Promise((r) => { img.onload = r; img.onerror = r; })));
+    const canvas = await window.html2canvas(node, { scale: 2, useCORS: true, backgroundColor: '#ffffff', width: 794, height: 1123, windowWidth: 794 });
+    return canvas.toDataURL('image/jpeg', 0.93);
+  } finally {
+    node.remove();
+  }
 }
 
 async function makePdf(d) {
   await Promise.all([loadScript(H2C), loadScript(PDF)]);
-  const node = buildNode(d);
-  document.body.appendChild(node);
-  try {
-    await Promise.all(Array.from(node.querySelectorAll('img')).map((img) => img.complete ? null : new Promise((r) => { img.onload = r; img.onerror = r; })));
-    const canvas = await window.html2canvas(node, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
-    const pdf = new window.jspdf.jsPDF('p', 'mm', 'a4');
-    const pageW = 210;
-    const pageH = 297;
-    const imgH = (canvas.height * pageW) / canvas.width;
-    const img = canvas.toDataURL('image/jpeg', 0.92);
-    let left = imgH;
-    let pos = 0;
-    pdf.addImage(img, 'JPEG', 0, pos, pageW, imgH);
-    left -= pageH;
-    while (left > 0) {
-      pos -= pageH;
-      pdf.addPage();
-      pdf.addImage(img, 'JPEG', 0, pos, pageW, imgH);
-      left -= pageH;
-    }
-    return pdf;
-  } finally {
-    node.remove();
-  }
+  const first = await renderPage(shell(pageOne(), 1));
+  const second = await renderPage(shell(pageTwo(d), 2));
+  const pdf = new window.jspdf.jsPDF('p', 'mm', 'a4');
+  pdf.addImage(first, 'JPEG', 0, 0, 210, 297);
+  pdf.addPage('a4', 'p');
+  pdf.addImage(second, 'JPEG', 0, 0, 210, 297);
+  return pdf;
 }
 
 export async function downloadAgreement(d) {
@@ -123,8 +123,13 @@ export async function downloadAgreement(d) {
 
 export async function viewAgreement(d) {
   const win = window.open('', '_blank');
-  const pdf = await makePdf(d);
-  const url = pdf.output('bloburl');
-  if (win) win.location.href = url;
-  else window.location.href = url;
+  try {
+    const pdf = await makePdf(d);
+    const url = pdf.output('bloburl');
+    if (win) win.location.href = url;
+    else window.location.href = url;
+  } catch (err) {
+    if (win) win.close();
+    throw err;
+  }
 }
