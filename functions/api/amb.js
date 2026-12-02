@@ -11,6 +11,8 @@ function json(data, status = 200) {
   });
 }
 
+const ANON_KEY = 'sb_publishable_8EdSv3j9kxRkIJP7XfSppg_gfBGSkKV';
+
 function baseUrl(env) {
   const b = env.SUPABASE_URL || 'https://orhgklhfltsfdumrrhup.supabase.co';
   return b.endsWith('/') ? b.slice(0, -1) : b;
@@ -23,7 +25,7 @@ function headers(env) {
 
 async function verifyToken(env, token) {
   const res = await fetch(baseUrl(env) + '/auth/v1/user', {
-    headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: 'Bearer ' + token }
+    headers: { apikey: env.SUPABASE_ANON_KEY || ANON_KEY, Authorization: 'Bearer ' + token }
   });
   if (!res.ok) return null;
   const user = await res.json().catch(() => null);
@@ -50,7 +52,12 @@ export const onRequestPost = async ({ request, env }) => {
     });
     const result = await rpc.json().catch(() => ({}));
 
-    if (!rpc.ok || !result || !result.ok) {
+    if (!rpc.ok) {
+      const reason = (result && (result.message || result.hint)) || ('status ' + rpc.status);
+      return json({ success: false, error: 'Database setup problem (' + reason + '). Run amb.sql in the Supabase SQL Editor.' }, 500);
+    }
+
+    if (!result || !result.ok) {
       return json({ success: false, error: 'Not an ambassador account' }, 403);
     }
 
@@ -85,6 +92,7 @@ export const onRequestPost = async ({ request, env }) => {
       total_withdrawn: Number(ud.total_withdrawn) || 0,
       referral_code: code,
       referral_link: ud.referral_link || '',
+      profile: ud,
       total: referrals.length,
       active: referrals.filter((r) => r.status === 'active').length,
       pending: referrals.filter((r) => r.status !== 'active').length,
