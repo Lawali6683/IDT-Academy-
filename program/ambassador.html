@@ -338,7 +338,7 @@ async function verifyAccount() {
   box.className = 'verify loading';
   box.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verifying account...';
   try {
-    const res = await fetch('/api/verify?accountNumber=' + encodeURIComponent(acc) + '&bankCode=' + encodeURIComponent(bank));
+    const res = await fetch('/api/virify?accountNumber=' + encodeURIComponent(acc) + '&bankCode=' + encodeURIComponent(bank));
     const d = await res.json();
     if (d.requestSuccessful && d.responseBody && d.responseBody.accountName) {
       verifiedName = d.responseBody.accountName;
