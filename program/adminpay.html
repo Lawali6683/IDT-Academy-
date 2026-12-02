@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Admin Withdrawals | IDT Academy</title>
+<link rel="icon" href="https://i.imgur.com/pk3ezM5.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="style.css?v=2">
+<style>
+.loader { position: fixed; inset: 0; z-index: 99999; background: var(--navy); display: grid; place-items: center; transition: opacity 0.5s, visibility 0.5s; }
+.loader.off { opacity: 0; visibility: hidden; }
+.loader-box { display: grid; justify-items: center; gap: 18px; color: #fff; text-align: center; }
+.loader-box img { height: 74px; background: #fff; padding: 8px 14px; border-radius: 16px; }
+.loader-bar { width: 200px; height: 5px; border-radius: 5px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
+.loader-bar span { display: block; height: 100%; width: 40%; background: var(--gold); border-radius: 5px; animation: slide 1.1s ease-in-out infinite; }
+@keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+
+.login-wrap { min-height: calc(100vh - 70px); display: grid; place-items: center; padding: 20px 14px; }
+.login-card { width: 100%; max-width: 420px; display: grid; gap: 16px; }
+.login-card .logo { height: 70px; margin: 0 auto; }
+
+.profile { display: flex; gap: 14px; align-items: center; background: linear-gradient(135deg, var(--navy), var(--navy-2)); color: #fff; border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+.profile img { width: 74px; height: 74px; border-radius: 50%; object-fit: cover; border: 3px solid var(--gold); flex: 0 0 auto; }
+.profile h2 { font-size: 18px; font-weight: 800; }
+.profile p { font-size: 12.5px; color: #cdd8ff; }
+.profile .tag { display: inline-block; margin-top: 6px; background: var(--gold); color: var(--navy); font-size: 11.5px; font-weight: 800; padding: 3px 10px; border-radius: 999px; }
+
+.balance { background: linear-gradient(135deg, #ffd24a, var(--gold)); color: var(--navy); border-radius: var(--radius); padding: 20px; display: grid; gap: 14px; box-shadow: var(--shadow); }
+.balance small { font-weight: 700; font-size: 13px; }
+.balance strong { display: block; font-size: 34px; line-height: 1.1; font-weight: 800; }
+.balance-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.stat { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; box-shadow: var(--shadow); }
+.stat i { color: var(--gold-2); font-size: 18px; }
+.stat b { display: block; font-size: 24px; color: var(--navy); font-weight: 800; }
+.stat span { font-size: 12.5px; color: var(--muted); }
+
+.tabs { display: flex; gap: 8px; margin: 10px 0 14px; }
+.tab { flex: 1; border: 1.5px solid var(--line); background: #fff; border-radius: 12px; padding: 9px; font-family: inherit; font-weight: 700; font-size: 13px; color: var(--navy); cursor: pointer; }
+.tab.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+.chart { display: flex; align-items: flex-end; gap: 6px; height: 170px; padding-top: 18px; overflow-x: auto; }
+.bar { flex: 1 0 22px; display: grid; justify-items: center; align-items: end; height: 100%; gap: 4px; grid-template-rows: 1fr auto; }
+.bar i { display: block; width: 100%; max-width: 30px; background: linear-gradient(180deg, var(--gold), var(--gold-2)); border-radius: 8px 8px 3px 3px; min-height: 3px; position: relative; align-self: end; }
+.bar i em { position: absolute; top: -17px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 11px; font-weight: 800; color: var(--navy); }
+.bar span { font-size: 10px; color: var(--muted); white-space: nowrap; }
+
+.copy-row { display: flex; gap: 8px; align-items: center; background: var(--bg); border: 1px dashed var(--navy-2); border-radius: 12px; padding: 10px 12px; }
+.copy-row code { flex: 1; font-size: 13px; font-weight: 700; color: var(--navy); word-break: break-all; }
+.copy-row button { border: none; background: var(--navy); color: #fff; width: 38px; height: 38px; border-radius: 10px; cursor: pointer; flex: 0 0 auto; }
+.copy-row button.done { background: var(--green); }
+.stack { display: grid; gap: 12px; }
+
+.ref-item { display: flex; gap: 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.ref-item:last-child { border-bottom: none; }
+.avatar { flex: 0 0 40px; height: 40px; border-radius: 50%; background: var(--navy); color: var(--gold); display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+.ref-item div.info { flex: 1; min-width: 0; }
+.ref-item b { display: block; font-size: 14px; }
+.ref-item small { color: var(--muted); font-size: 12px; }
+.badge { font-size: 11.5px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: #fff3cd; color: #8a6500; white-space: nowrap; }
+.badge.ok { background: #d9f6ea; color: #0b7a54; }
+.badge.no { background: #fdecee; color: #a12130; }
+
+.overlay { position: fixed; inset: 0; z-index: 9000; background: rgba(7, 18, 52, 0.62); display: none; align-items: flex-end; justify-content: center; }
+.overlay.open { display: flex; }
+.sheet { width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; background: #fff; border-radius: 24px 24px 0 0; padding: 20px 18px 28px; display: grid; gap: 14px; animation: pushIn 0.4s ease; }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; }
+.sheet-head h3 { color: var(--navy); font-size: 18px; font-weight: 800; }
+.sheet-head button { border: none; background: var(--bg); width: 38px; height: 38px; border-radius: 50%; cursor: pointer; color: var(--navy); }
+.verify { display: none; border-radius: 12px; padding: 11px 13px; font-size: 13px; font-weight: 600; }
+.verify.loading { display: block; background: #eef2fd; color: var(--navy-2); }
+.verify.success { display: block; background: #d9f6ea; color: #0b7a54; }
+.verify.error { display: block; background: #fdecee; color: #a12130; }
+.txn { border: 1px solid var(--line); border-radius: 14px; padding: 13px; display: grid; gap: 6px; font-size: 13px; }
+.txn-top { display: flex; justify-content: space-between; align-items: center; }
+.txn-top b { font-size: 17px; color: var(--navy); }
+.txn small { color: var(--muted); }
+.empty { text-align: center; color: var(--muted); padding: 22px 8px; font-size: 14px; }
+.empty i { display: block; font-size: 30px; color: var(--gold-2); margin-bottom: 8px; }
+
+.nav-links { display: flex; gap: 8px; }
+.nav-links a { text-decoration: none; background: var(--bg); color: var(--navy); padding: 8px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 800; border: 1.5px solid var(--line); }
+.nav-links a.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+.a-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); display: grid; gap: 12px; }
+.a-head { display: flex; gap: 12px; align-items: center; }
+.a-head img { width: 62px; height: 62px; border-radius: 50%; object-fit: cover; border: 3px solid var(--gold); flex: 0 0 auto; }
+.a-head div { flex: 1; min-width: 0; }
+.a-head b { display: block; font-size: 15.5px; color: var(--navy); }
+.a-head small { color: var(--muted); font-size: 12px; display: block; }
+.rank { background: var(--navy); color: var(--gold); font-weight: 800; font-size: 12px; padding: 4px 10px; border-radius: 999px; }
+.mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mini div { background: var(--bg); border-radius: 12px; padding: 9px; text-align: center; }
+.mini b { display: block; font-size: 15px; color: var(--navy); }
+.mini span { font-size: 11px; color: var(--muted); }
+.a-row { display: flex; gap: 8px; align-items: center; font-size: 13.5px; flex-wrap: wrap; }
+.a-row i { color: var(--gold-2); width: 16px; }
+.a-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.a-actions .btn { flex: 1; }
+.search { width: 100%; padding: 13px 14px; border-radius: 14px; border: 1.5px solid var(--line); font-family: inherit; font-size: 14.5px; }
+.search:focus { outline: none; border-color: var(--navy-2); }
+.detail-line { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.detail-line span { color: var(--muted); }
+.detail-line b { text-align: right; word-break: break-word; }
+.sheet img.card-img { border-radius: 14px; box-shadow: var(--shadow); }
+.btn-danger { background: var(--red); color: #fff; }
+.btn-green { background: linear-gradient(135deg, #12b981, #0f9f6e); color: #fff; }
+
+::selection { background: var(--gold); color: var(--navy); }
+.btn:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+.card, .stat, .a-card { transition: box-shadow 0.25s ease, transform 0.25s ease; }
+.a-card:hover, .stat:hover { box-shadow: 0 16px 40px rgba(10, 31, 92, 0.16); }
+.topbar img { object-fit: contain; }
+.sheet { overscroll-behavior: contain; }
+input, select, textarea, button { -webkit-appearance: none; appearance: none; }
+select { background-image: linear-gradient(45deg, transparent 50%, var(--navy) 50%), linear-gradient(135deg, var(--navy) 50%, transparent 50%); background-position: calc(100% - 20px) 55%, calc(100% - 14px) 55%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 36px; }
+input[type="checkbox"] { -webkit-appearance: auto; appearance: auto; }
+</style>
+</head>
+<body>
+
+<div class="loader" id="loader"><div class="loader-box"><img src="https://i.imgur.com/pk3ezM5.png" alt="IDT Academy"><div class="loader-bar"><span></span></div><p>Opening admin...</p></div></div>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<header class="topbar">
+  <div class="nav-links"><a href="admin-ambassadors.html">Ambassadors</a><a class="on" href="admin-pay.html">Withdrawals</a></div>
+  <a class="top-link" href="#" id="logoutBtn"><i class="fa-solid fa-right-from-bracket"></i></a>
+</header>
+
+<main class="wrap">
+  <div class="tabs"><button class="tab on" data-tab="pending">Pending (<span id="cPending">0</span>)</button><button class="tab" data-tab="paid">Paid</button></div>
+  <section class="stack" id="list"></section>
+</main>
+
+<div class="overlay" id="cfOverlay"><div class="sheet"><div class="sheet-head"><h3 id="cfTitle"></h3></div><p id="cfMsg" class="sub" style="margin:0"></p><div class="a-actions"><button class="btn btn-outline" id="cfNo">Cancel</button><button class="btn btn-green" id="cfYes"></button></div></div></div>
+
+<script type="module">
+import { $, esc, money, fmtDate, toast, api, confirmBox, toggle, startAdmin } from './adminlib.js';
+
+let tab = 'pending';
+let pending = [];
+
+function copyBtn(text, label) {
+  return '<button class="btn btn-outline btn-small" data-copy="' + esc(text) + '" data-label="' + esc(label) + '"><i class="fa-solid fa-copy"></i> ' + esc(label) + '</button>';
+}
+
+function ageBadge(date) {
+  const t = date ? new Date(date).getTime() : NaN;
+  if (isNaN(t)) return '<span class="badge no">Unknown</span>';
+  const h = Math.floor((Date.now() - t) / 3600000);
+  return h >= 24 ? '<span class="badge no">' + h + 'h overdue</span>' : '<span class="badge">' + h + 'h ago</span>';
+}
+
+function renderPending() {
+  $('cPending').textContent = pending.length;
+  if (!pending.length) {
+    $('list').innerHTML = '<div class="empty"><i class="fa-solid fa-circle-check" style="color:var(--green)"></i>No pending withdrawal requests.</div>';
+    return;
+  }
+  const rows = pending.slice().sort((a, b) => new Date((a.pending_pay || {}).date || 0) - new Date((b.pending_pay || {}).date || 0));
+  $('list').innerHTML = rows.map((r) => {
+    const d = r.pending_pay || {};
+    return '<div class="a-card" data-id="' + esc(r.id) + '"><div class="a-head"><div><b>' + esc(d.user_name || 'Ambassador') + '</b><small>' + esc(d.user_email || '') + '</small></div>' + ageBadge(d.date) + '</div>' +
+      '<div class="a-row"><i class="fa-solid fa-naira-sign"></i> Amount: <b>₦' + money(d.amount) + '</b></div>' +
+      '<div class="a-row"><i class="fa-solid fa-building-columns"></i> ' + esc(d.bank_name || 'N/A') + '</div>' +
+      '<div class="a-row"><i class="fa-solid fa-hashtag"></i> ' + esc(d.account_number || 'N/A') + '</div>' +
+      '<div class="a-row"><i class="fa-solid fa-user"></i> ' + esc(d.account_name || 'N/A') + '</div>' +
+      '<div class="a-row"><i class="fa-solid fa-calendar"></i> ' + esc(fmtDate(d.date)) + '</div>' +
+      '<div class="a-actions">' + copyBtn(String(Number(d.amount) || 0), 'Copy amount') + copyBtn(d.account_number || '', 'Copy account') + '</div>' +
+      '<div class="a-actions"><button class="btn btn-danger btn-small" data-act="remove"><i class="fa-solid fa-trash-can"></i> Delete</button><button class="btn btn-green btn-small" data-act="pay"><i class="fa-solid fa-circle-check"></i> Mark as Paid</button></div></div>';
+  }).join('');
+}
+
+async function loadPending() {
+  $('list').innerHTML = '<div class="empty"><i class="fa-solid fa-spinner fa-spin"></i>Loading...</div>';
+  try {
+    pending = (await api('withdrawals')).withdrawals;
+    renderPending();
+  } catch (e) {
+    $('list').innerHTML = '<div class="empty">Could not load. Please reload the page.</div>';
+  }
+}
+
+async function loadPaid() {
+  $('list').innerHTML = '<div class="empty"><i class="fa-solid fa-spinner fa-spin"></i>Loading...</div>';
+  try {
+    const rows = (await api('paid')).paid;
+    $('list').innerHTML = rows.length ? rows.map((r) => {
+      const d = r.complete_pay || {};
+      return '<div class="a-card"><div class="a-head"><div><b>' + esc(d.user_name || d.account_name || 'Ambassador') + '</b><small>' + esc(d.user_email || '') + '</small></div><span class="badge ok">Paid</span></div>' +
+        '<div class="a-row"><i class="fa-solid fa-naira-sign"></i> <b>₦' + money(d.amount) + '</b></div>' +
+        '<div class="a-row"><i class="fa-solid fa-building-columns"></i> ' + esc(d.bank_name || '') + ' • ' + esc(d.account_number || '') + '</div>' +
+        '<div class="a-row"><i class="fa-solid fa-user"></i> ' + esc(d.account_name || '') + '</div>' +
+        '<div class="a-row"><i class="fa-solid fa-check-circle" style="color:var(--green)"></i> ' + esc(fmtDate(d.paid_date || r.date_complet)) + ' • ' + esc(d.paid_by || 'admin') + '</div></div>';
+    }).join('') : '<div class="empty"><i class="fa-solid fa-receipt"></i>No payments recorded yet.</div>';
+  } catch (e) {
+    $('list').innerHTML = '<div class="empty">Could not load. Please reload the page.</div>';
+  }
+}
+
+async function act(card, kind) {
+  const id = card.dataset.id;
+  const buttons = card.querySelectorAll('button');
+  buttons.forEach((b) => { b.disabled = true; });
+  try {
+    const out = await api(kind, { id });
+    if (kind === 'pay') {
+      toast('success', 'Paid', '₦' + money(out.amount) + ' paid. New balance: ₦' + money(out.balance) + (out.emailSent ? '. Email sent.' : '. Email could not be sent.'));
+    } else {
+      toast('success', 'Deleted', 'The request has been deleted.');
+    }
+    pending = pending.filter((p) => String(p.id) !== id);
+    renderPending();
+  } catch (e) {
+    buttons.forEach((b) => { b.disabled = false; });
+    toast('error', 'Failed', e.message || 'Please try again.');
+    if (kind === 'pay') loadPending();
+  }
+}
+
+$('list').addEventListener('click', (e) => {
+  const copy = e.target.closest('button[data-copy]');
+  if (copy) {
+    const old = copy.innerHTML;
+    navigator.clipboard.writeText(copy.dataset.copy).then(() => {
+      copy.innerHTML = '<i class="fa-solid fa-check"></i> Copied';
+      setTimeout(() => { copy.innerHTML = old; }, 1800);
+    }).catch(() => toast('error', 'Copy failed', 'Select and copy it manually.'));
+    return;
+  }
+  const btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  const card = btn.closest('.a-card');
+  if (btn.dataset.act === 'pay') confirmBox('Confirm payment', 'Have you already sent the money? The amount will be deducted from the ambassador balance, recorded in history and the request removed.', 'Yes, mark as paid', () => act(card, 'pay'));
+  if (btn.dataset.act === 'remove') confirmBox('Delete request?', 'This request will be deleted permanently. The ambassador will need to submit a new one.', 'Delete', () => act(card, 'remove'));
+});
+
+document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach((x) => x.classList.remove('on'));
+  t.classList.add('on');
+  tab = t.dataset.tab;
+  if (tab === 'pending') loadPending(); else loadPaid();
+}));
+
+$('cfNo').addEventListener('click', () => toggle('cfOverlay', false));
+
+startAdmin(loadPending);
+</script>
+</body>
+</html>

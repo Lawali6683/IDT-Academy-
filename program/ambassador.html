@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ambassador Dashboard | IDT Academy</title>
+<link rel="icon" href="https://i.imgur.com/pk3ezM5.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="style.css?v=2">
+<style>
+.loader { position: fixed; inset: 0; z-index: 99999; background: var(--navy); display: grid; place-items: center; transition: opacity 0.5s, visibility 0.5s; }
+.loader.off { opacity: 0; visibility: hidden; }
+.loader-box { display: grid; justify-items: center; gap: 18px; color: #fff; text-align: center; }
+.loader-box img { height: 74px; background: #fff; padding: 8px 14px; border-radius: 16px; }
+.loader-bar { width: 200px; height: 5px; border-radius: 5px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
+.loader-bar span { display: block; height: 100%; width: 40%; background: var(--gold); border-radius: 5px; animation: slide 1.1s ease-in-out infinite; }
+@keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+
+.login-wrap { min-height: calc(100vh - 70px); display: grid; place-items: center; padding: 20px 14px; }
+.login-card { width: 100%; max-width: 420px; display: grid; gap: 16px; }
+.login-card .logo { height: 70px; margin: 0 auto; }
+
+.profile { display: flex; gap: 14px; align-items: center; background: linear-gradient(135deg, var(--navy), var(--navy-2)); color: #fff; border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+.profile img { width: 74px; height: 74px; border-radius: 50%; object-fit: cover; border: 3px solid var(--gold); flex: 0 0 auto; }
+.profile h2 { font-size: 18px; font-weight: 800; }
+.profile p { font-size: 12.5px; color: #cdd8ff; }
+.profile .tag { display: inline-block; margin-top: 6px; background: var(--gold); color: var(--navy); font-size: 11.5px; font-weight: 800; padding: 3px 10px; border-radius: 999px; }
+
+.balance { background: linear-gradient(135deg, #ffd24a, var(--gold)); color: var(--navy); border-radius: var(--radius); padding: 20px; display: grid; gap: 14px; box-shadow: var(--shadow); }
+.balance small { font-weight: 700; font-size: 13px; }
+.balance strong { display: block; font-size: 34px; line-height: 1.1; font-weight: 800; }
+.balance-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.stat { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; box-shadow: var(--shadow); }
+.stat i { color: var(--gold-2); font-size: 18px; }
+.stat b { display: block; font-size: 24px; color: var(--navy); font-weight: 800; }
+.stat span { font-size: 12.5px; color: var(--muted); }
+
+.tabs { display: flex; gap: 8px; margin: 10px 0 14px; }
+.tab { flex: 1; border: 1.5px solid var(--line); background: #fff; border-radius: 12px; padding: 9px; font-family: inherit; font-weight: 700; font-size: 13px; color: var(--navy); cursor: pointer; }
+.tab.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+.chart { display: flex; align-items: flex-end; gap: 6px; height: 170px; padding-top: 18px; overflow-x: auto; }
+.bar { flex: 1 0 22px; display: grid; justify-items: center; align-items: end; height: 100%; gap: 4px; grid-template-rows: 1fr auto; }
+.bar i { display: block; width: 100%; max-width: 30px; background: linear-gradient(180deg, var(--gold), var(--gold-2)); border-radius: 8px 8px 3px 3px; min-height: 3px; position: relative; align-self: end; }
+.bar i em { position: absolute; top: -17px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 11px; font-weight: 800; color: var(--navy); }
+.bar span { font-size: 10px; color: var(--muted); white-space: nowrap; }
+
+.copy-row { display: flex; gap: 8px; align-items: center; background: var(--bg); border: 1px dashed var(--navy-2); border-radius: 12px; padding: 10px 12px; }
+.copy-row code { flex: 1; font-size: 13px; font-weight: 700; color: var(--navy); word-break: break-all; }
+.copy-row button { border: none; background: var(--navy); color: #fff; width: 38px; height: 38px; border-radius: 10px; cursor: pointer; flex: 0 0 auto; }
+.copy-row button.done { background: var(--green); }
+.stack { display: grid; gap: 12px; }
+
+.ref-item { display: flex; gap: 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.ref-item:last-child { border-bottom: none; }
+.avatar { flex: 0 0 40px; height: 40px; border-radius: 50%; background: var(--navy); color: var(--gold); display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+.ref-item div.info { flex: 1; min-width: 0; }
+.ref-item b { display: block; font-size: 14px; }
+.ref-item small { color: var(--muted); font-size: 12px; }
+.badge { font-size: 11.5px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: #fff3cd; color: #8a6500; white-space: nowrap; }
+.badge.ok { background: #d9f6ea; color: #0b7a54; }
+.badge.no { background: #fdecee; color: #a12130; }
+
+.overlay { position: fixed; inset: 0; z-index: 9000; background: rgba(7, 18, 52, 0.62); display: none; align-items: flex-end; justify-content: center; }
+.overlay.open { display: flex; }
+.sheet { width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; background: #fff; border-radius: 24px 24px 0 0; padding: 20px 18px 28px; display: grid; gap: 14px; animation: pushIn 0.4s ease; }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; }
+.sheet-head h3 { color: var(--navy); font-size: 18px; font-weight: 800; }
+.sheet-head button { border: none; background: var(--bg); width: 38px; height: 38px; border-radius: 50%; cursor: pointer; color: var(--navy); }
+.verify { display: none; border-radius: 12px; padding: 11px 13px; font-size: 13px; font-weight: 600; }
+.verify.loading { display: block; background: #eef2fd; color: var(--navy-2); }
+.verify.success { display: block; background: #d9f6ea; color: #0b7a54; }
+.verify.error { display: block; background: #fdecee; color: #a12130; }
+.txn { border: 1px solid var(--line); border-radius: 14px; padding: 13px; display: grid; gap: 6px; font-size: 13px; }
+.txn-top { display: flex; justify-content: space-between; align-items: center; }
+.txn-top b { font-size: 17px; color: var(--navy); }
+.txn small { color: var(--muted); }
+.empty { text-align: center; color: var(--muted); padding: 22px 8px; font-size: 14px; }
+.empty i { display: block; font-size: 30px; color: var(--gold-2); margin-bottom: 8px; }
+::selection { background: var(--gold); color: var(--navy); }
+.btn:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+.card, .stat, .a-card { transition: box-shadow 0.25s ease, transform 0.25s ease; }
+.a-card:hover, .stat:hover { box-shadow: 0 16px 40px rgba(10, 31, 92, 0.16); }
+.topbar img { object-fit: contain; }
+.sheet { overscroll-behavior: contain; }
+input, select, textarea, button { -webkit-appearance: none; appearance: none; }
+select { background-image: linear-gradient(45deg, transparent 50%, var(--navy) 50%), linear-gradient(135deg, var(--navy) 50%, transparent 50%); background-position: calc(100% - 20px) 55%, calc(100% - 14px) 55%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 36px; }
+input[type="checkbox"] { -webkit-appearance: auto; appearance: auto; }
+</style>
+</head>
+<body>
+
+<div class="loader" id="loader"><div class="loader-box"><img src="https://i.imgur.com/pk3ezM5.png" alt="IDT Academy"><div class="loader-bar"><span></span></div><p>Opening your dashboard...</p></div></div>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<header class="topbar">
+  <img src="https://i.imgur.com/pk3ezM5.png" alt="IDT Academy">
+  <a class="top-link" href="#" id="logoutBtn"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+</header>
+
+<main class="wrap">
+
+  <section class="profile">
+    <img id="pPhoto" alt="">
+    <div><h2 id="pName"></h2><p id="pPlace"></p><span class="tag" id="pType"></span></div>
+  </section>
+
+  <section class="balance">
+    <div><small>Your balance</small><strong>₦<span id="balance">0.00</span></strong></div>
+    <div class="balance-row">
+      <button class="btn btn-navy btn-small" id="btnWithdraw"><i class="fa-solid fa-money-bill-transfer"></i> Withdraw</button>
+      <button class="btn btn-outline btn-small" id="btnHistory"><i class="fa-solid fa-clock-rotate-left"></i> History</button>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="stat"><i class="fa-solid fa-users"></i><b id="sTotal">0</b><span>Total registered</span></div>
+    <div class="stat"><i class="fa-solid fa-circle-check"></i><b id="sPaid">0</b><span>Paid students</span></div>
+    <div class="stat"><i class="fa-solid fa-hourglass-half"></i><b id="sPending">0</b><span>Not yet paid</span></div>
+    <div class="stat"><i class="fa-solid fa-sack-dollar"></i><b>₦<span id="sEarned">0</span></b><span>Total earned</span></div>
+    <div class="stat" style="grid-column:1/-1"><i class="fa-solid fa-wallet"></i><b>₦<span id="sWithdrawn">0</span></b><span>Total withdrawn</span></div>
+  </section>
+
+  <section class="card">
+    <h2><i class="fa-solid fa-chart-column"></i> Your progress</h2>
+    <div class="tabs"><button class="tab on" data-range="day">Daily</button><button class="tab" data-range="month">Monthly</button><button class="tab" data-range="year">Yearly</button></div>
+    <div class="chart" id="chart"></div>
+  </section>
+
+  <section class="card stack">
+    <h2><i class="fa-solid fa-link"></i> Referral link and code</h2>
+    <div class="copy-row"><code id="refLink"></code><button id="copyLink" aria-label="Copy link"><i class="fa-solid fa-copy"></i></button></div>
+    <div class="copy-row"><code id="refCode"></code><button id="copyCode" aria-label="Copy code"><i class="fa-solid fa-copy"></i></button></div>
+    <p class="sub" style="margin:4px 0 0">Your promotion caption:</p>
+    <div class="copy-row"><code id="caption"></code><button id="copyCaption" aria-label="Copy caption"><i class="fa-solid fa-copy"></i></button></div>
+    <a class="btn btn-gold btn-block" id="shareWa" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Share on WhatsApp</a>
+  </section>
+
+  <section class="card stack">
+    <h2><i class="fa-solid fa-id-card"></i> Your ID card</h2>
+    <p class="sub" style="margin:0">View or download your ID card (front and back) at any time.</p>
+    <div class="balance-row">
+      <button class="btn btn-navy btn-small" id="idView"><i class="fa-solid fa-eye"></i> View</button>
+      <button class="btn btn-outline btn-small" id="idPng"><i class="fa-solid fa-image"></i> PNG</button>
+      <button class="btn btn-outline btn-small" id="idPdf"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+    </div>
+  </section>
+
+  <section class="card stack">
+    <h2><i class="fa-solid fa-file-contract"></i> Your agreement</h2>
+    <p class="sub" style="margin:0">View or download your agreement PDF at any time.</p>
+    <div class="balance-row">
+      <button class="btn btn-navy btn-small" id="pdfView"><i class="fa-solid fa-eye"></i> View PDF</button>
+      <button class="btn btn-outline btn-small" id="pdfDown"><i class="fa-solid fa-download"></i> Download PDF</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><i class="fa-solid fa-user-group"></i> Your referrals</h2>
+    <div id="refList"></div>
+  </section>
+</main>
+
+<div class="overlay" id="wdOverlay">
+  <form class="sheet" id="wdForm" novalidate>
+    <div class="sheet-head"><h3>Withdraw funds</h3><button type="button" data-close="wdOverlay" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <p class="sub" style="margin:0">Balance: ₦<b id="wdBalance">0.00</b>. Minimum withdrawal is ₦1000.</p>
+    <div class="field"><label for="wdAmount">Amount (₦)</label><input id="wdAmount" type="number" inputmode="numeric" min="1000"></div>
+    <div class="field"><label for="wdBank">Bank</label><select id="wdBank"></select></div>
+    <div class="field"><label for="wdAcc">Account number</label><input id="wdAcc" inputmode="numeric" maxlength="10" placeholder="10 digits"></div>
+    <div class="verify" id="verifyBox"></div>
+    <div class="field"><label for="wdPass">Your password</label><input id="wdPass" type="password" autocomplete="current-password"></div>
+    <button class="btn btn-gold btn-block" id="wdSubmit" type="submit"><i class="fa-solid fa-paper-plane"></i> Submit request</button>
+  </form>
+</div>
+
+<div class="overlay" id="txOverlay">
+  <div class="sheet">
+    <div class="sheet-head"><h3>History</h3><button type="button" data-close="txOverlay" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div id="txList" class="stack"></div>
+  </div>
+</div>
+
+<div class="overlay" id="idOverlay">
+  <div class="sheet">
+    <div class="sheet-head"><h3>ID Card</h3><button type="button" data-close="idOverlay" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="stack" id="idBody"></div>
+  </div>
+</div>
+
+<script type="module">
+import { supabase } from '../supabase.js';
+import { BANKS } from './banks.js';
+import { downloadAgreement, viewAgreement } from './agreement.js';
+import { cardImages, downloadCardPng, downloadCardPdf } from './idcard.js';
+
+const $ = (id) => document.getElementById(id);
+const MIN = 1000;
+let state = null;
+let userId = '';
+let verifiedName = '';
+
+function esc(v) {
+  const d = document.createElement('div');
+  d.textContent = String(v == null ? '' : v);
+  return d.innerHTML;
+}
+
+function money(n) {
+  return Number(n || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function toast(type, title, msg) {
+  const icons = { success: 'fa-circle-check', error: 'fa-circle-xmark', info: 'fa-circle-info' };
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.innerHTML = '<i class="fa-solid ' + (icons[type] || icons.info) + '"></i><div class="toast-body"><b>' + esc(title) + '</b><p>' + esc(msg) + '</p></div><button class="toast-x" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>';
+  const close = () => { t.classList.add('out'); setTimeout(() => t.remove(), 300); };
+  t.querySelector('.toast-x').onclick = close;
+  $('toastWrap').appendChild(t);
+  setTimeout(close, 5500);
+}
+
+function toggle(id, open) {
+  $(id).classList.toggle('open', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+
+function goLogin() {
+  localStorage.removeItem('idt_user');
+  window.location.replace('login.html');
+}
+
+function bindCopy(btnId, getText, msg) {
+  $(btnId).addEventListener('click', function () {
+    navigator.clipboard.writeText(getText()).then(() => {
+      this.innerHTML = '<i class="fa-solid fa-check"></i>';
+      this.classList.add('done');
+      toast('success', 'Copied', msg);
+      setTimeout(() => { this.innerHTML = '<i class="fa-solid fa-copy"></i>'; this.classList.remove('done'); }, 2200);
+    }).catch(() => toast('error', 'Copy failed', 'Select and copy it manually.'));
+  });
+}
+
+function chartData(range, list) {
+  const now = new Date();
+  const buckets = [];
+  if (range === 'day') {
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      buckets.push({ key: d.toDateString(), label: d.getDate() + '/' + (d.getMonth() + 1), n: 0 });
+    }
+  } else if (range === 'month') {
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      buckets.push({ key: d.getFullYear() + '-' + d.getMonth(), label: d.toLocaleString('en', { month: 'short' }), n: 0 });
+    }
+  } else {
+    for (let i = 4; i >= 0; i--) buckets.push({ key: String(now.getFullYear() - i), label: String(now.getFullYear() - i), n: 0 });
+  }
+  list.forEach((r) => {
+    if (!r.date_registered) return;
+    const d = new Date(r.date_registered);
+    if (isNaN(d.getTime())) return;
+    const key = range === 'day' ? new Date(d.getFullYear(), d.getMonth(), d.getDate()).toDateString() : range === 'month' ? d.getFullYear() + '-' + d.getMonth() : String(d.getFullYear());
+    const b = buckets.find((x) => x.key === key);
+    if (b) b.n++;
+  });
+  return buckets;
+}
+
+function renderChart(range) {
+  const data = chartData(range, state.referrals);
+  const max = Math.max.apply(null, data.map((b) => b.n).concat([1]));
+  $('chart').innerHTML = data.map((b) =>
+    '<div class="bar"><i style="height:' + Math.max(2, (b.n / max) * 100) + '%">' + (b.n ? '<em>' + b.n + '</em>' : '') + '</i><span>' + esc(b.label) + '</span></div>'
+  ).join('');
+}
+
+function render() {
+  const p = state.profile;
+  const name = p.full_name || 'Ambassador';
+  const place = [p.lga, p.state].filter((x) => x && x !== 'N/A').join(', ');
+
+  $('pPhoto').src = p.photo_url || 'https://i.imgur.com/pk3ezM5.png';
+  $('pName').textContent = name;
+  $('pPlace').textContent = place + (p.amb_card_id ? ' • ' + p.amb_card_id : '');
+  $('pType').textContent = (p.ambassador_type || 'Community') + ' Ambassador';
+
+  const earned = state.referrals.reduce((s, r) => s + r.commission, 0);
+  $('balance').textContent = money(state.ambBalance);
+  $('wdBalance').textContent = money(state.ambBalance);
+  $('sTotal').textContent = state.total;
+  $('sPaid').textContent = state.active;
+  $('sPending').textContent = state.pending;
+  $('sEarned').textContent = money(earned);
+  $('sWithdrawn').textContent = money(state.total_withdrawn);
+
+  $('refLink').textContent = state.referral_link;
+  $('refCode').textContent = state.referral_code;
+  const caption = 'IDT Academy Ambassador ' + name + (p.state && p.state !== 'N/A' ? ' ' + p.state : '');
+  $('caption').textContent = caption;
+  $('shareWa').href = 'https://wa.me/?text=' + encodeURIComponent(caption + '\n' + state.referral_link);
+
+  $('refList').innerHTML = state.referrals.length ? state.referrals.slice().sort((a, b) => new Date(b.date_registered || 0) - new Date(a.date_registered || 0)).map((r) => {
+    const ini = r.full_name.trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+    const date = r.date_registered ? new Date(r.date_registered).toLocaleDateString('en-NG', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+    const badge = r.status === 'active' ? '<span class="badge ok">Paid • ₦' + money(r.commission) + '</span>' : '<span class="badge no">Not paid</span>';
+    return '<div class="ref-item"><div class="avatar">' + esc(ini) + '</div><div class="info"><b>' + esc(r.full_name) + '</b><small>' + esc(date) + '</small></div>' + badge + '</div>';
+  }).join('') : '<div class="empty"><i class="fa-solid fa-user-plus"></i>No one has registered yet. Share your link to get started.</div>';
+
+  renderChart(document.querySelector('.tab.on').dataset.range);
+}
+
+async function load() {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return goLogin();
+  userId = session.user.id;
+
+  const res = await fetch('/api/amb', { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token } });
+  const out = await res.json().catch(() => ({}));
+  if (res.status === 401 || res.status === 403 || !out.success) {
+    await supabase.auth.signOut();
+    return goLogin();
+  }
+  state = out;
+  render();
+}
+
+async function verifyAccount() {
+  const acc = $('wdAcc').value;
+  const bank = $('wdBank').value;
+  const box = $('verifyBox');
+  verifiedName = '';
+  if (acc.length !== 10 || !bank) { box.className = 'verify'; return; }
+  box.className = 'verify loading';
+  box.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verifying account...';
+  try {
+    const res = await fetch('/api/verify?accountNumber=' + encodeURIComponent(acc) + '&bankCode=' + encodeURIComponent(bank));
+    const d = await res.json();
+    if (d.requestSuccessful && d.responseBody && d.responseBody.accountName) {
+      verifiedName = d.responseBody.accountName;
+      box.className = 'verify success';
+      box.innerHTML = '<i class="fa-solid fa-circle-check"></i> ' + esc(verifiedName);
+    } else {
+      box.className = 'verify error';
+      box.textContent = 'Account could not be verified. Check the number and bank.';
+    }
+  } catch (e) {
+    box.className = 'verify error';
+    box.textContent = 'Verification failed. Check your connection.';
+  }
+}
+
+let verifyTimer = null;
+function scheduleVerify() {
+  clearTimeout(verifyTimer);
+  verifyTimer = setTimeout(verifyAccount, 500);
+}
+
+$('wdAcc').addEventListener('input', function () {
+  this.value = this.value.replace(/\D/g, '').slice(0, 10);
+  verifiedName = '';
+  $('verifyBox').className = 'verify';
+  scheduleVerify();
+});
+
+$('wdBank').addEventListener('change', () => { verifiedName = ''; $('verifyBox').className = 'verify'; scheduleVerify(); });
+
+$('wdForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const amount = Math.floor(Number($('wdAmount').value));
+  const acc = $('wdAcc').value.trim();
+  const bank = $('wdBank').value;
+  const bankName = $('wdBank').selectedOptions[0] ? $('wdBank').selectedOptions[0].text : '';
+  const pass = $('wdPass').value;
+
+  if (!amount || amount < MIN) return toast('error', 'Invalid amount', 'Minimum withdrawal is ₦1000.');
+  if (amount > state.ambBalance) return toast('error', 'Insufficient balance', 'Your balance is ₦' + money(state.ambBalance) + '.');
+  if (!/^\d{10}$/.test(acc) || !bank) return toast('error', 'Account', 'Select a bank and enter a 10-digit account number.');
+  if (!pass) return toast('error', 'Password', 'Enter your password to confirm.');
+
+  const btn = $('wdSubmit');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Submitting...';
+  const done = () => { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit request'; };
+
+  try {
+    const email = String(state.profile.email || '').trim();
+    const { data: s, error: se } = await supabase.auth.signInWithPassword({ email, password: pass });
+    if (se || !s || !s.user || s.user.id !== userId) { done(); return toast('error', 'Incorrect password', 'Please try again.'); }
+
+    if (!verifiedName) await verifyAccount();
+    if (!verifiedName) { done(); return toast('error', 'Verification failed', 'Account could not be verified.'); }
+
+    const { data: existing } = await supabase.from('pending').select('id').eq('pending_pay->>user_id', userId).limit(1);
+    if (existing && existing.length) { done(); return toast('error', 'Request pending', 'You already have a withdrawal request that has not been paid yet.'); }
+
+    const { error: ie } = await supabase.from('pending').insert({
+      id: userId,
+      pending_pay: {
+        amount: amount,
+        bank_code: bank,
+        bank_name: bankName,
+        account_number: acc,
+        account_name: verifiedName,
+        date: new Date().toISOString(),
+        user_id: userId,
+        user_email: email,
+        user_name: state.profile.full_name || 'Ambassador',
+        type: 'ambassador',
+        status: 'pending'
+      }
+    });
+    done();
+    if (ie) return toast('error', 'Request failed', 'Please try again.');
+
+    $('wdForm').reset();
+    $('verifyBox').className = 'verify';
+    toggle('wdOverlay', false);
+    toast('success', 'Request submitted', '₦' + money(amount) + ' will be sent to ' + verifiedName + ' within 24 hours.');
+  } catch (err) {
+    done();
+    toast('error', 'Error', 'Please try again.');
+  }
+});
+
+async function loadHistory() {
+  const box = $('txList');
+  box.innerHTML = '<div class="empty"><i class="fa-solid fa-spinner fa-spin"></i>Loading...</div>';
+  try {
+    const [p, c] = await Promise.all([
+      supabase.from('pending').select('*').eq('pending_pay->>user_id', userId),
+      supabase.from('completepay').select('*').eq('complete_pay->>user_id', userId)
+    ]);
+    const rows = [];
+    (p.data || []).forEach((r) => rows.push({ d: r.pending_pay || {}, paid: false, at: (r.pending_pay || {}).date }));
+    (c.data || []).forEach((r) => rows.push({ d: r.complete_pay || {}, paid: true, at: (r.complete_pay || {}).paid_date || r.date_complet }));
+    rows.sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0));
+    if (!rows.length) { box.innerHTML = '<div class="empty"><i class="fa-solid fa-receipt"></i>You have not made any withdrawal yet.</div>'; return; }
+    box.innerHTML = rows.map((r) => {
+      const date = r.at ? new Date(r.at).toLocaleString('en-NG', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+      return '<div class="txn"><div class="txn-top"><b>₦' + money(r.d.amount) + '</b><span class="badge ' + (r.paid ? 'ok' : '') + '">' + (r.paid ? 'Paid' : 'Pending') + '</span></div><small>' + esc(r.d.account_name || '') + '</small><small>' + esc(r.d.bank_name || '') + ' • ' + esc(r.d.account_number || '') + '</small><small>' + esc(date) + '</small></div>';
+    }).join('');
+  } catch (e) {
+    box.innerHTML = '<div class="empty"><i class="fa-solid fa-triangle-exclamation"></i>Could not load. Please reload the page.</div>';
+  }
+}
+
+BANKS.forEach((b) => {
+  const o = document.createElement('option');
+  o.value = b.code;
+  o.textContent = b.name;
+  $('wdBank').appendChild(o);
+});
+$('wdBank').insertAdjacentHTML('afterbegin', '<option value="" disabled selected>Select bank</option>');
+
+$('btnWithdraw').addEventListener('click', () => {
+  if (state.ambBalance < MIN) return toast('error', 'Insufficient balance', 'You need at least ₦1000 to withdraw.');
+  toggle('wdOverlay', true);
+});
+$('btnHistory').addEventListener('click', () => { toggle('txOverlay', true); loadHistory(); });
+document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => toggle(b.dataset.close, false)));
+document.querySelectorAll('.overlay').forEach((o) => o.addEventListener('click', (e) => { if (e.target === o) toggle(o.id, false); }));
+
+document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach((x) => x.classList.remove('on'));
+  t.classList.add('on');
+  renderChart(t.dataset.range);
+}));
+
+bindCopy('copyLink', () => $('refLink').textContent, 'Your referral link has been copied.');
+bindCopy('copyCode', () => $('refCode').textContent, 'Your referral code has been copied.');
+bindCopy('copyCaption', () => $('caption').textContent, 'Your caption has been copied.');
+
+async function pdfAction(fn, btn) {
+  const old = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Please wait...';
+  try { await fn(state.profile); } catch (e) { toast('error', 'PDF failed', 'Please try again.'); }
+  btn.disabled = false;
+  btn.innerHTML = old;
+}
+$('idPng').addEventListener('click', function () { pdfAction(downloadCardPng, this); });
+$('idPdf').addEventListener('click', function () { pdfAction(downloadCardPdf, this); });
+$('idView').addEventListener('click', async () => {
+  $('idBody').innerHTML = '<div class="empty"><i class="fa-solid fa-spinner fa-spin"></i>Preparing card...</div>';
+  toggle('idOverlay', true);
+  try {
+    const img = await cardImages(state.profile);
+    $('idBody').innerHTML = '<img class="card-img" src="' + img.front + '" alt="Front"><img class="card-img" src="' + img.back + '" alt="Back">';
+  } catch (e) {
+    $('idBody').innerHTML = '<div class="empty">Could not create the card.</div>';
+  }
+});
+$('pdfView').addEventListener('click', function () { pdfAction(viewAgreement, this); });
+$('pdfDown').addEventListener('click', function () { pdfAction(downloadAgreement, this); });
+
+$('logoutBtn').addEventListener('click', async (e) => {
+  e.preventDefault();
+  await supabase.auth.signOut();
+  goLogin();
+});
+
+load().catch(() => goLogin()).finally(() => $('loader').classList.add('off'));
+</script>
+</body>
+</html>

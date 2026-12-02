@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IDT Academy Digital Ambassadors Program</title>
+<link rel="icon" href="https://i.imgur.com/pk3ezM5.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="style.css?v=2">
+<style>
+.cam-modal { position: fixed; inset: 0; z-index: 10000; background: rgba(7, 18, 52, 0.92); display: none; align-items: center; justify-content: center; padding: 16px; }
+.cam-modal.open { display: flex; }
+.cam-box { width: 100%; max-width: 420px; display: grid; gap: 14px; justify-items: center; color: #fff; text-align: center; }
+.cam-box video { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 20px; background: #000; transform: scaleX(-1); border: 3px solid var(--gold); }
+.cam-actions { display: flex; gap: 10px; width: 100%; }
+.cam-actions .btn { flex: 1; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <img src="https://i.imgur.com/pk3ezM5.png" alt="IDT Academy">
+  <a class="top-link" href="login.html"><i class="fa-solid fa-right-to-bracket"></i> Login</a>
+</header>
+
+<div class="banner"><img src="https://i.imgur.com/12YG0sA.jpeg" alt="IDT Academy Digital Ambassadors Program"></div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+<div class="push-wrap" id="pushWrap"></div>
+
+<main class="wrap" id="formView">
+
+  <section class="card hero-card">
+    <h1>National Digital Ambassadors Program</h1>
+    <p>Be a voice for your community. Represent IDT Academy in your state, LGA, school or community, promote digital skills and earn money.</p>
+    <div class="pill-row">
+      <span class="pill"><i class="fa-solid fa-flag"></i> State Ambassador</span>
+      <span class="pill"><i class="fa-solid fa-location-dot"></i> LGA Ambassador</span>
+      <span class="pill"><i class="fa-solid fa-people-group"></i> Community Ambassador</span>
+      <span class="pill"><i class="fa-solid fa-school"></i> Campus Ambassador</span>
+    </div>
+  </section>
+
+  <div class="commission"><b>10%</b><span>Commission on the course fee of every student you refer who pays.</span></div>
+
+  <section class="card">
+    <h2><i class="fa-solid fa-hand-holding-dollar"></i> What you can do at IDT Academy</h2>
+    <ul class="list">
+      <li><i class="fa-solid fa-circle-check"></i> Represent IDT Academy in your area.</li>
+      <li><i class="fa-solid fa-circle-check"></i> Promote courses using your referral link and code.</li>
+      <li><i class="fa-solid fa-circle-check"></i> Create awareness about opportunities to learn digital skills.</li>
+      <li><i class="fa-solid fa-circle-check"></i> Help interested people get the right information.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2><i class="fa-solid fa-route"></i> How it works</h2>
+    <ol class="steps">
+      <li>Fill in this form, accept the agreement and receive your referral link and code.</li>
+      <li>Share your link on WhatsApp, Facebook, Instagram, TikTok and other platforms.</li>
+      <li>When someone registers with your link and pays, 10% is added to your balance.</li>
+      <li>Withdraw your earnings from your dashboard at any time.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2><i class="fa-solid fa-globe"></i> Visit IDT Academy first</h2>
+    <p class="sub">Before you start, open the Academy website and see how it works.</p>
+    <a class="btn btn-outline btn-block" href="https://idtacademy.com.ng" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open idtacademy.com.ng</a>
+    <label class="check-row" style="margin-top:14px"><input type="checkbox" id="visited"><span>I have visited the IDT Academy website and understand how to get started.</span></label>
+  </section>
+
+  <form class="card" id="ambForm" novalidate style="display:grid;gap:18px">
+    <h2><i class="fa-solid fa-user-pen"></i> Registration form</h2>
+
+    <div class="photo-box">
+      <div class="photo-preview" id="photoPreview"><i class="fa-solid fa-user"></i></div>
+      <div class="photo-actions">
+        <button type="button" class="btn btn-navy btn-small" id="camBtn"><i class="fa-solid fa-camera"></i> Take photo with camera</button>
+        <button type="button" class="btn btn-outline btn-small" id="galleryBtn"><i class="fa-solid fa-image"></i> Choose from gallery</button>
+      </div>
+      <input type="file" id="camInput" accept="image/*" capture="user" class="hidden">
+      <input type="file" id="fileInput" accept="image/*" class="hidden">
+      <p class="sub" style="margin:0">Your photo will appear on your ID card and agreement.</p>
+    </div>
+
+    <div class="field">
+      <label for="ambType">Ambassador type</label>
+      <select id="ambType">
+        <option value="State">State Ambassador</option>
+        <option value="LGA">LGA Ambassador</option>
+        <option value="Community" selected>Community Ambassador</option>
+        <option value="Campus">Campus Ambassador</option>
+      </select>
+    </div>
+
+    <div class="grid-2">
+      <div class="field"><label for="fullName">Full name</label><input id="fullName" autocomplete="name" placeholder="Haruna Lawali"></div>
+      <div class="field"><label for="phone">Phone number</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="08012345678"></div>
+      <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" placeholder="you@email.com"></div>
+      <div class="field"><label for="gender">Gender</label><select id="gender"><option value="" disabled selected>Select gender</option><option>Male</option><option>Female</option></select></div>
+      <div class="field"><label for="country">Country</label><input id="country" autocomplete="country-name" placeholder="Example: Nigeria"></div>
+      <div class="field"><label for="state">State</label><input id="state" autocomplete="address-level1" placeholder="Example: Kano"></div>
+    </div>
+
+    <div class="field"><label for="lga">Local Government Area (LGA)</label><input id="lga" placeholder="Example: Gwale"></div>
+    <div class="field"><label for="address">Address</label><textarea id="address" placeholder="Your home address"></textarea></div>
+
+    <div class="field">
+      <label>Your social media</label>
+      <div class="chips" id="socialChips"></div>
+      <div class="social-inputs" id="socialInputs"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field"><label for="password">Password</label><div class="pw-wrap"><input id="password" type="password" autocomplete="new-password"><button type="button" data-toggle="password" aria-label="Show password"><i class="fa-solid fa-eye"></i></button></div></div>
+      <div class="field"><label for="confirm">Confirm password</label><div class="pw-wrap"><input id="confirm" type="password" autocomplete="new-password"><button type="button" data-toggle="confirm" aria-label="Show password"><i class="fa-solid fa-eye"></i></button></div></div>
+    </div>
+
+    <label class="check-row"><input type="checkbox" id="agree"><span>I have read and agree to the <a href="#" id="viewTerms">Ambassador rules and agreement</a>, including the 10% commission on the amount IDT Academy receives.</span></label>
+
+    <div class="notice"><i class="fa-solid fa-circle-info"></i> Commissions are paid online. IDT Academy also plans to open Ambassador Branches in different regions, starting with the top performers.</div>
+
+    <div class="error-box" id="formError"></div>
+    <button class="btn btn-gold btn-block" id="submitBtn" type="submit"><i class="fa-solid fa-paper-plane"></i> Submit</button>
+  </form>
+</main>
+
+<main class="wrap hidden" id="doneView">
+  <section class="card success-card">
+    <div class="success-icon"><i class="fa-solid fa-check"></i></div>
+    <h2>Congratulations!</h2>
+    <p class="sub" style="margin:0">You are now an IDT Academy Ambassador. Your referral link and code are ready.</p>
+    <img id="donePhoto" alt="" style="width:96px;height:96px;border-radius:50%;object-fit:cover;border:4px solid var(--gold)">
+    <div class="summary" id="doneSummary"></div>
+    <div class="action-stack">
+      <button class="btn btn-navy btn-block" id="pdfBtn"><i class="fa-solid fa-file-pdf"></i> Download agreement PDF</button>
+      <a class="btn btn-gold btn-block" href="ambassador.html"><i class="fa-solid fa-gauge-high"></i> Open my dashboard</a>
+    </div>
+  </section>
+</main>
+
+<div class="cam-modal" id="camModal">
+  <div class="cam-box">
+    <p>Position your face in the frame, then tap Capture.</p>
+    <video id="camVideo" autoplay playsinline muted></video>
+    <div class="cam-actions">
+      <button type="button" class="btn btn-outline" id="camCancel"><i class="fa-solid fa-xmark"></i> Cancel</button>
+      <button type="button" class="btn btn-gold" id="camShot"><i class="fa-solid fa-camera"></i> Capture</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { downloadAgreement, viewAgreement } from './agreement.js';
+
+let supabase = null;
+for (const path of ['../supabase.js', '/supabase.js', '/js/supabase.js']) {
+  try { supabase = (await import(path)).supabase; break; } catch (e) {}
+}
+
+const $ = (id) => document.getElementById(id);
+
+const SOCIALS = [
+  ['whatsapp', 'WhatsApp', 'fa-brands fa-whatsapp', 'WhatsApp number or link'],
+  ['facebook', 'Facebook', 'fa-brands fa-facebook', 'Facebook link'],
+  ['instagram', 'Instagram', 'fa-brands fa-instagram', 'Link or @username'],
+  ['tiktok', 'TikTok', 'fa-brands fa-tiktok', 'Link or @username'],
+  ['x', 'X (Twitter)', 'fa-brands fa-x-twitter', 'Link or @username'],
+  ['youtube', 'YouTube', 'fa-brands fa-youtube', 'Channel link'],
+  ['telegram', 'Telegram', 'fa-brands fa-telegram', 'Link or @username'],
+  ['snapchat', 'Snapchat', 'fa-brands fa-snapchat', 'Username']
+];
+
+let photoUrl = '';
+let photoBase64 = '';
+let registered = null;
+
+function esc(v) {
+  const d = document.createElement('div');
+  d.textContent = String(v == null ? '' : v);
+  return d.innerHTML;
+}
+
+function toast(type, title, msg) {
+  const icons = { success: 'fa-circle-check', error: 'fa-circle-xmark', info: 'fa-circle-info' };
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.innerHTML = '<i class="fa-solid ' + (icons[type] || icons.info) + '"></i><div class="toast-body"><b>' + esc(title) + '</b><p>' + esc(msg) + '</p></div><button class="toast-x" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>';
+  const close = () => { t.classList.add('out'); setTimeout(() => t.remove(), 300); };
+  t.querySelector('.toast-x').onclick = close;
+  $('toastWrap').appendChild(t);
+  setTimeout(close, 5000);
+}
+
+function push(title, msg, delay) {
+  setTimeout(() => {
+    const p = document.createElement('div');
+    p.className = 'push';
+    p.innerHTML = '<div class="push-ic"><i class="fa-solid fa-bell"></i></div><div><b>' + esc(title) + '</b><p>' + esc(msg) + '</p></div>';
+    $('pushWrap').appendChild(p);
+    setTimeout(() => { p.classList.add('out'); setTimeout(() => p.remove(), 400); }, 6500);
+  }, delay);
+}
+
+function showError(msg) {
+  const box = $('formError');
+  box.textContent = msg;
+  box.style.display = 'block';
+  box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+SOCIALS.forEach((s) => {
+  const chip = document.createElement('button');
+  chip.type = 'button';
+  chip.className = 'chip';
+  chip.dataset.key = s[0];
+  chip.innerHTML = '<i class="' + s[2] + '"></i> ' + s[1];
+  $('socialChips').appendChild(chip);
+
+  const f = document.createElement('div');
+  f.className = 'field';
+  f.hidden = true;
+  f.dataset.key = s[0];
+  f.innerHTML = '<label for="soc_' + s[0] + '">' + s[1] + '</label><input id="soc_' + s[0] + '" placeholder="' + s[3] + '">';
+  $('socialInputs').appendChild(f);
+
+  chip.addEventListener('click', () => {
+    const on = chip.classList.toggle('on');
+    f.hidden = !on;
+    if (on) f.querySelector('input').focus();
+  });
+});
+
+document.querySelectorAll('[data-toggle]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const input = $(btn.dataset.toggle);
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.querySelector('i').className = show ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+  });
+});
+
+function shrink(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const max = 640;
+        const ratio = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * ratio);
+        c.height = Math.round(img.height * ratio);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', 0.85));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function onPhoto(file) {
+  if (!file) return;
+  if (!file.type.startsWith('image/')) {
+    toast('error', 'Invalid file', 'Please choose an image file.');
+    return;
+  }
+  try {
+    setPhoto(await shrink(file));
+  } catch (e) {
+    toast('error', 'Photo error', 'Please try a different photo.');
+  }
+}
+
+function setPhoto(data) {
+  photoBase64 = data.split(',')[1];
+  photoUrl = '';
+  $('photoPreview').innerHTML = '<img src="' + data + '" alt="Your photo">';
+}
+
+let stream = null;
+
+function closeCamera() {
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  stream = null;
+  $('camVideo').srcObject = null;
+  $('camModal').classList.remove('open');
+}
+
+async function openCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.isSecureContext) {
+    $('camInput').click();
+    return;
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
+    $('camVideo').srcObject = stream;
+    $('camModal').classList.add('open');
+  } catch (e) {
+    toast('error', 'Camera blocked', 'Allow camera access in your browser settings, then try again.');
+  }
+}
+
+function takeShot() {
+  const v = $('camVideo');
+  if (!v.videoWidth) return toast('error', 'Camera not ready', 'Wait a moment and try again.');
+  const max = 640;
+  const ratio = Math.min(1, max / Math.max(v.videoWidth, v.videoHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.round(v.videoWidth * ratio);
+  c.height = Math.round(v.videoHeight * ratio);
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  setPhoto(c.toDataURL('image/jpeg', 0.85));
+  closeCamera();
+}
+
+$('camBtn').addEventListener('click', openCamera);
+$('galleryBtn').addEventListener('click', () => $('fileInput').click());
+$('camShot').addEventListener('click', takeShot);
+$('camCancel').addEventListener('click', closeCamera);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCamera(); });
+window.addEventListener('pagehide', closeCamera);
+
+['camInput', 'fileInput'].forEach((id) => {
+  $(id).addEventListener('change', (e) => {
+    onPhoto(e.target.files[0]);
+    e.target.value = '';
+  });
+});
+
+async function uploadToImgur(base64) {
+  const res = await fetch('https://api.imgur.com/3/image', {
+    method: 'POST',
+    headers: { Authorization: 'Client-ID 5acf7eff9c91660' },
+    body: new URLSearchParams({ image: base64, type: 'base64' })
+  });
+  const data = await res.json();
+  if (!data || !data.success || !data.data || !data.data.link) throw new Error('upload');
+  return String(data.data.link).replace('http://', 'https://');
+}
+
+function collect() {
+  const socials = {};
+  SOCIALS.forEach((s) => {
+    const el = $('soc_' + s[0]);
+    if (el && !el.closest('.field').hidden && el.value.trim()) socials[s[0]] = el.value.trim();
+  });
+  return {
+    full_name: $('fullName').value.trim(),
+    phone: $('phone').value.trim(),
+    email: $('email').value.trim(),
+    gender: $('gender').value,
+    country: $('country').value.trim(),
+    state: $('state').value.trim(),
+    lga: $('lga').value.trim(),
+    address: $('address').value.trim(),
+    ambassador_type: $('ambType').value,
+    socials: socials,
+    password: $('password').value
+  };
+}
+
+function validate(d) {
+  if (!$('visited').checked) return 'Please visit the IDT Academy website first and tick the confirmation box.';
+  if (!photoBase64 && !photoUrl) return 'Please take or choose a photo.';
+  if (d.full_name.length < 3) return 'Enter your full name.';
+  if (d.phone.length < 7) return 'Enter a valid phone number.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) return 'Enter a valid email address.';
+  if (!d.gender) return 'Select your gender.';
+  if (!d.country) return 'Enter your country.';
+  if (!d.state) return 'Enter your state.';
+  if (!d.lga) return 'Enter your local government area.';
+  if (!d.address) return 'Enter your address.';
+  if (d.password.length < 6) return 'Password must be at least 6 characters.';
+  if (d.password !== $('confirm').value) return 'Password and confirm password do not match.';
+  if (!$('agree').checked) return 'You must accept the Ambassador agreement.';
+  return '';
+}
+
+$('viewTerms').addEventListener('click', async (e) => {
+  e.preventDefault();
+  const d = collect();
+  try {
+    await viewAgreement({ full_name: d.full_name, state: d.state, lga: d.lga, phone: d.phone, email: d.email, photo_url: photoUrl });
+  } catch (err) {
+    toast('error', 'Could not open PDF', 'Check your connection and try again.');
+  }
+});
+
+$('ambForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('formError').style.display = 'none';
+  const d = collect();
+  const problem = validate(d);
+  if (problem) return showError(problem);
+
+  const btn = $('submitBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Creating your account...';
+
+  try {
+    if (!photoUrl) photoUrl = await uploadToImgur(photoBase64);
+
+    const res = await fetch('/api/form', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({}, d, { photo_url: photoUrl, agreed: true }))
+    });
+    const out = await res.json().catch(() => ({}));
+
+    if (!res.ok || !out.success) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit';
+      return showError(out.error || 'Registration failed. Please try again.');
+    }
+
+    registered = out.user;
+    localStorage.setItem('idt_user', JSON.stringify({ id: out.user.id, email: out.user.email }));
+    try { if (supabase) await supabase.auth.signInWithPassword({ email: d.email, password: d.password }); } catch (err) {}
+
+    $('doneSummary').innerHTML = [
+      ['Name', out.user.full_name],
+      ['Ambassador ID', out.user.amb_card_id],
+      ['Referral code', out.user.referral_code],
+      ['Referral link', out.user.referral_link]
+    ].map((r) => '<div><span>' + r[0] + '</span><b>' + esc(r[1]) + '</b></div>').join('');
+    $('donePhoto').src = out.user.photo_url;
+    $('formView').classList.add('hidden');
+    $('doneView').classList.remove('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    push('Welcome, ' + out.user.full_name.split(' ')[0] + '!', 'Your registration was successful. You are now an IDT Academy Ambassador.', 600);
+    push('Your referral link is ready', 'Open your dashboard, copy your link and start promoting.', 7600);
+    push('Agreement', 'Download your agreement PDF and keep it safe.', 14600);
+  } catch (err) {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit';
+    showError('Something went wrong while sending your details. Check your connection and try again.');
+  }
+});
+
+$('pdfBtn').addEventListener('click', async () => {
+  if (!registered) return;
+  const btn = $('pdfBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Preparing PDF...';
+  try {
+    await downloadAgreement(registered);
+    toast('success', 'Downloaded', 'Your agreement PDF has been downloaded.');
+  } catch (err) {
+    toast('error', 'PDF failed', 'Try again or open it from your dashboard.');
+  }
+  btn.disabled = false;
+  btn.innerHTML = '<i class="fa-solid fa-file-pdf"></i> Download agreement PDF';
+});
+</script>
+</body>
+</html>
