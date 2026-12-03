@@ -41,30 +41,97 @@ function qrData(text) {
 
 const BASE = 'width:1012px;height:638px;position:relative;overflow:hidden;font-family:Arial,Helvetica,sans-serif;box-sizing:border-box;';
 
-function frontHtml(d) {
+function titleCase(v) {
+  return String(v || '').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function areaTitle(d) {
+  const clean = (v) => {
+    const x = String(v || '').trim();
+    return x && x !== 'N/A' ? titleCase(x) : '';
+  };
+  const state = clean(d.state);
+  const lga = clean(d.lga);
+  const country = clean(d.country) || 'Nigeria';
+  const type = d.ambassador_type || 'Community';
+  let place;
+  let tag = '';
+  if (type === 'State') {
+    place = state || country;
+    tag = state ? 'State' : '';
+  } else if (type === 'LGA') {
+    place = lga || state || country;
+    tag = lga ? 'LGA' : state ? 'State' : '';
+  } else if (type === 'Campus') {
+    place = lga || state || country;
+    tag = lga ? 'Campus' : '';
+  } else {
+    place = lga || state || country;
+    tag = lga ? 'Community' : '';
+  }
+  const already = tag && new RegExp('\\b' + tag + '$', 'i').test(place);
+  return (place + (tag && !already ? ' ' + tag : '') + ' IDT Academy Ambassador').trim();
+}
+
+let whiteCache = null;
+
+async function whiteLogo() {
+  if (whiteCache !== null) return whiteCache;
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image();
+      i.crossOrigin = 'anonymous';
+      i.onload = () => resolve(i);
+      i.onerror = reject;
+      i.src = LOGO;
+    });
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const px = ctx.getImageData(0, 0, c.width, c.height);
+    if (px.data[3] > 200) {
+      whiteCache = '';
+      return whiteCache;
+    }
+    for (let i = 0; i < px.data.length; i += 4) {
+      px.data[i] = 255;
+      px.data[i + 1] = 255;
+      px.data[i + 2] = 255;
+    }
+    ctx.putImageData(px, 0, 0);
+    whiteCache = c.toDataURL('image/png');
+  } catch (e) {
+    whiteCache = '';
+  }
+  return whiteCache;
+}
+
+function frontHtml(d, white) {
   const place = [d.lga, d.state].filter((x) => x && x !== 'N/A').join(', ');
-  const row = (k, v) => '<div style="margin-top:14px"><div style="font-size:15px;color:#f6b800;font-weight:700;letter-spacing:1px">' + k + '</div><div style="font-size:26px;font-weight:700">' + esc(v || 'N/A') + '</div></div>';
+  const row = (k, v) => '<div style="margin-top:12px"><div style="font-size:14px;color:#f6b800;font-weight:700;letter-spacing:1px">' + k + '</div><div style="font-size:25px;font-weight:700;overflow-wrap:anywhere">' + esc(v || 'N/A') + '</div></div>';
   return '<div style="' + BASE + 'background:linear-gradient(135deg,#0a1f5c 0%,#14338f 58%,#0a1f5c 100%);color:#fff;border-radius:34px">' +
-    '<img src="' + LOGO + '" crossorigin="anonymous" style="position:absolute;right:-70px;bottom:-40px;width:560px;opacity:0.07">' +
-    '<div style="height:16px;background:#f6b800"></div>' +
-    '<div style="display:flex;align-items:center;justify-content:space-between;padding:22px 40px 0">' +
-    '<div style="background:#fff;border-radius:16px;padding:8px 18px"><img src="' + LOGO + '" crossorigin="anonymous" style="height:70px;display:block"></div>' +
-    '<div style="text-align:right"><div style="font-size:30px;font-weight:800;letter-spacing:2px">AMBASSADOR</div><div style="font-size:16px;color:#f6b800;font-weight:700">DIGITAL AMBASSADORS PROGRAM</div></div></div>' +
-    '<div style="display:flex;gap:36px;padding:26px 40px 0">' +
-    '<img src="' + esc(d.photo_url) + '" crossorigin="anonymous" style="width:230px;height:290px;object-fit:cover;border-radius:18px;border:6px solid #f6b800;background:#fff">' +
-    '<div style="flex:1;min-width:0"><div style="font-size:40px;font-weight:800;line-height:1.1">' + esc(d.full_name) + '</div>' +
-    '<div style="display:inline-block;margin-top:10px;background:#f6b800;color:#0a1f5c;font-weight:800;font-size:18px;padding:5px 16px;border-radius:999px">' + esc(d.ambassador_type || 'Community') + ' Ambassador</div>' +
+    (white ? '<img src="' + white + '" style="position:absolute;left:50%;top:240px;width:520px;margin-left:-260px;opacity:0.12">' : '') +
+    '<div style="position:relative;height:14px;background:#f6b800"></div>' +
+    '<div style="position:relative;height:118px;background:#fff;border-bottom:4px solid #f6b800;display:flex;align-items:center;justify-content:space-between;padding:0 40px">' +
+    '<img src="' + LOGO + '" crossorigin="anonymous" style="height:88px;display:block">' +
+    '<div style="text-align:right"><div style="font-size:32px;font-weight:800;letter-spacing:2px;color:#0a1f5c">AMBASSADOR</div><div style="font-size:15px;color:#b07d00;font-weight:800">DIGITAL AMBASSADORS PROGRAM</div></div></div>' +
+    '<div style="position:relative;display:flex;gap:34px;padding:28px 40px 0">' +
+    '<img src="' + esc(d.photo_url) + '" crossorigin="anonymous" style="width:230px;height:290px;object-fit:cover;border-radius:18px;border:6px solid #f6b800;background:#fff;flex:0 0 auto">' +
+    '<div style="flex:1;min-width:0"><div style="font-size:36px;font-weight:800;line-height:1.2;padding-bottom:4px;overflow-wrap:anywhere">' + esc(d.full_name) + '</div>' +
+    '<div style="padding-top:16px"><span style="display:inline-block;max-width:100%;background:#f6b800;color:#0a1f5c;font-weight:800;font-size:19px;line-height:1.3;padding:8px 18px;border-radius:18px">' + esc(areaTitle(d)) + '</span></div>' +
     row('ID NUMBER', d.amb_card_id) + row('PHONE', d.phone) + row('LOCATION', place) + '</div></div>' +
     '<div style="position:absolute;left:0;right:0;bottom:0;height:46px;background:#f6b800;color:#0a1f5c;display:flex;align-items:center;justify-content:space-between;padding:0 40px;font-weight:800;font-size:17px"><span>Learn · Grow · Achieve</span><span>Issued: ' + fmt(d.agreement_date || d.date_registered) + '</span></div></div>';
 }
 
 function backHtml(d, qr) {
   return '<div style="' + BASE + 'background:#fff;color:#0d1b3d;border-radius:34px;border:3px solid #0a1f5c">' +
-    '<img src="' + LOGO + '" crossorigin="anonymous" style="position:absolute;left:50%;top:50%;width:470px;margin:-170px 0 0 -235px;opacity:0.07">' +
+    '<img src="' + LOGO + '" crossorigin="anonymous" style="position:absolute;left:50%;top:50%;width:470px;margin:-170px 0 0 -235px;opacity:0.16">' +
     '<div style="height:16px;background:#0a1f5c"></div><div style="height:6px;background:#f6b800"></div>' +
     '<div style="display:flex;gap:30px;padding:26px 40px 0">' +
     '<div style="flex:1;font-size:19px;line-height:1.5"><div style="font-size:23px;font-weight:800;color:#0a1f5c;margin-bottom:8px">IDT Academy Ambassador Card</div>' +
-    'Wannan katin shaida ne na ' + esc(d.full_name) + ', Ambassador na IDT Academy a ' + esc(d.state || 'Nigeria') + '. Ana iya tabbatar da shi ta QR code.' +
+    'This card identifies ' + esc(d.full_name) + ' as an official IDT Academy Ambassador in ' + esc(d.state || 'Nigeria') + '. Scan the QR code to verify it.' +
     '<div style="margin-top:12px;color:#5d6a8c;font-size:16px">This card is the property of IDT Academy. If found, please return it or visit idtacademy.com.ng.</div>' +
     '<div style="margin-top:12px;font-weight:700;color:#0a1f5c">Referral Code: ' + esc(d.referral_code) + '</div></div>' +
     '<div style="text-align:center"><img src="' + qr + '" style="width:200px;height:200px;border:4px solid #f6b800;border-radius:12px"><div style="font-size:13px;color:#5d6a8c;margin-top:4px">Scan to verify</div></div></div>' +
@@ -92,7 +159,8 @@ async function render(html) {
 export async function cardImages(d) {
   await Promise.all([loadScript(H2C), loadScript(PDF), loadScript(QR)]);
   const qr = qrData(cardLink(d.amb_card_id || ''));
-  const front = await render(frontHtml(d));
+  const white = await whiteLogo();
+  const front = await render(frontHtml(d, white));
   const back = await render(backHtml(d, qr));
   return { front, back };
 }
