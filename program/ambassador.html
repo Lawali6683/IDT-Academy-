@@ -208,8 +208,8 @@ html, body { max-width: 100%; overflow-x: hidden; }
 <script type="module">
 import { supabase } from '../supabase.js';
 import { BANKS } from './banks.js';
-import { downloadAgreement, viewAgreement } from './agreement.js';
-import { cardImages, downloadCardPng, downloadCardPdf } from './idcard.js';
+import { downloadAgreement, viewAgreement } from './agreement.js?v=3';
+import { cardImages, downloadCardPng, downloadCardPdf } from './idcard.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 const MIN = 1000;
