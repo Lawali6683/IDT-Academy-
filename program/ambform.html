@@ -147,7 +147,7 @@ body, input, select, textarea, button { font-family: 'Outfit', 'Segoe UI', Robot
       <div class="field"><label for="confirm">Confirm password</label><div class="pw-wrap"><input id="confirm" type="password" autocomplete="new-password"><button type="button" data-toggle="confirm" aria-label="Show password"><i class="fa-solid fa-eye"></i></button></div></div>
     </div>
 
-    <label class="check-row"><input type="checkbox" id="agree"><span>I have read and agree to the <a href="#" id="viewTerms">Ambassador rules and agreement</a>, including the 10% commission on the amount IDT Academy receives.</span></label>
+    <label class="check-row"><input type="checkbox" id="agree"><span>I have read and agree to the <a href="#" id="viewTerms">Ambassador rules and agreement</a>, including the 10% commission on the amount IDT Academy receives. By ticking this box and submitting my photo, I confirm that this is my electronic signature.</span></label>
 
     <div class="notice"><i class="fa-solid fa-circle-info"></i> Commissions are paid online. IDT Academy also plans to open Ambassador Branches in different regions, starting with the top performers.</div>
 
@@ -182,7 +182,7 @@ body, input, select, textarea, button { font-family: 'Outfit', 'Segoe UI', Robot
 </div>
 
 <script type="module">
-import { downloadAgreement, viewAgreement } from './agreement.js';
+import { downloadAgreement, viewAgreement } from './agreement.js?v=3';
 
 let supabase = null;
 for (const path of ['../supabase.js', '/supabase.js', '/js/supabase.js']) {
