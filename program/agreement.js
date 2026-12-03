@@ -21,6 +21,12 @@ function loadScript(src) {
   });
 }
 
+function fmtDateTime(v) {
+  const d = v ? new Date(v) : new Date();
+  const x = isNaN(d.getTime()) ? new Date() : d;
+  return x.toLocaleDateString('en-NG', { day: '2-digit', month: 'long', year: 'numeric' }) + ', ' + x.toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' });
+}
+
 function fmtDate(v) {
   const d = v ? new Date(v) : new Date();
   return (isNaN(d.getTime()) ? new Date() : d).toLocaleDateString('en-NG', { day: '2-digit', month: 'long', year: 'numeric' });
@@ -56,13 +62,17 @@ const SECTIONS = [
     'IDT Academy may suspend or end an Ambassador\'s representation if the Ambassador breaks this agreement, misuses the Academy name or commits fraud.'
   ]],
   ['6. Acceptance', [
-    'By signing below, the Ambassador confirms that he or she has read, understood and agreed to these rules.'
+    'By registering as an Ambassador, ticking the acceptance box and submitting the registration form, the Ambassador confirms that he or she has read, understood and agreed to these rules.'
+  ]],
+  ['7. Electronic Signature and Evidence', [
+    'The Ambassador accepted this agreement electronically at registration. Ticking the acceptance box and submitting the registration form is the Ambassador\'s electronic signature, and no handwritten signature is required for this agreement to take effect.',
+    'The Ambassador\'s photograph, personal details, Ambassador ID and the date and time of registration shown on this document and recorded in the IDT Academy system are kept as evidence of identity and consent.'
   ]]
 ];
 
 function sectionHtml(s) {
-  return '<h3 style="margin:18px 0 8px;color:#0a1f5c;font-size:16px">' + s[0] + '</h3><ul style="margin:0;padding-left:22px">' +
-    s[1].map((t) => '<li style="margin-bottom:6px">' + t + '</li>').join('') + '</ul>';
+  return '<h3 style="margin:14px 0 6px;color:#0a1f5c;font-size:16px">' + s[0] + '</h3><ul style="margin:0;padding-left:22px">' +
+    s[1].map((t) => '<li style="margin-bottom:4px">' + t + '</li>').join('') + '</ul>';
 }
 
 function shell(inner, n) {
@@ -76,19 +86,19 @@ function shell(inner, n) {
 function pageOne() {
   return '<h2 style="text-align:center;color:#0a1f5c;margin:26px 0 6px;font-size:21px;letter-spacing:0.5px">AMBASSADOR RULES AND AGREEMENT</h2>' +
     '<p style="text-align:center;color:#5d6a8c;margin:0 0 6px">This agreement is between IDT Academy and the person who has agreed to become an Ambassador of the Academy.</p>' +
-    SECTIONS.slice(0, 3).map(sectionHtml).join('');
+    SECTIONS.slice(0, 4).map(sectionHtml).join('');
 }
 
 function pageTwo(d) {
   const rows = [['Full name', d.full_name], ['State', d.state], ['Local Government', d.lga], ['Phone number', d.phone], ['Email', d.email], ['Ambassador ID', d.amb_card_id], ['Referral code', d.referral_code]]
     .map((r) => '<tr><td style="padding:5px 12px 5px 0;color:#5d6a8c;white-space:nowrap">' + r[0] + ':</td><td style="padding:5px 0;font-weight:700;border-bottom:1px solid #e3e9f8">' + esc(r[1] || 'N/A') + '</td></tr>').join('');
   const photo = d.photo_url ? '<img src="' + esc(d.photo_url) + '" crossorigin="anonymous" style="width:120px;height:146px;object-fit:cover;border:3px solid #f6b800;border-radius:8px;flex:0 0 auto">' : '';
-  return SECTIONS.slice(3).map(sectionHtml).join('') +
-    '<h3 style="margin:26px 0 10px;color:#0a1f5c;font-size:16px;border-top:2px solid #e3e9f8;padding-top:18px">AMBASSADOR DETAILS</h3>' +
+  return SECTIONS.slice(4).map(sectionHtml).join('') +
+    '<h3 style="margin:20px 0 10px;color:#0a1f5c;font-size:16px;border-top:2px solid #e3e9f8;padding-top:14px">AMBASSADOR DETAILS</h3>' +
     '<div style="display:flex;gap:20px;align-items:flex-start">' + photo + '<table style="border-collapse:collapse;flex:1;font-size:14px">' + rows + '</table></div>' +
-    '<div style="display:flex;gap:40px;margin-top:34px">' +
-    '<div style="flex:1"><div style="font-weight:800;color:#0a1f5c;font-size:13px;letter-spacing:0.5px">AMBASSADOR SIGNATURE</div><div style="height:64px"></div><div style="border-top:1px solid #0d1b3d;padding-top:5px;font-weight:700">' + esc(d.full_name) + '</div><div style="margin-top:6px;color:#5d6a8c">Date: ' + fmtDate(d.agreement_date) + '</div></div>' +
-    '<div style="flex:1"><div style="font-weight:800;color:#0a1f5c;font-size:13px;letter-spacing:0.5px">ON BEHALF OF IDT ACADEMY</div><div style="height:64px;display:flex;align-items:flex-end"><img src="' + SIGN + '" crossorigin="anonymous" style="max-height:62px;max-width:200px"></div><div style="border-top:1px solid #0d1b3d;padding-top:5px;font-weight:700">' + FOUNDER + '</div><div>Founder, IDT Academy</div><div style="margin-top:6px;color:#5d6a8c">Date: ' + fmtDate(d.agreement_date) + '</div></div></div>';
+    '<div style="display:flex;gap:40px;margin-top:26px">' +
+    '<div style="flex:1"><div style="font-weight:800;color:#0a1f5c;font-size:13px;letter-spacing:0.5px">AMBASSADOR (ELECTRONIC SIGNATURE)</div><div style="height:64px;display:flex;align-items:flex-end"><span style="font-family:\'Brush Script MT\',\'Segoe Script\',\'Lucida Handwriting\',cursive;font-size:30px;color:#0a1f5c;line-height:1">' + esc(d.full_name) + '</span></div><div style="border-top:1px solid #0d1b3d;padding-top:5px;font-weight:700">' + esc(d.full_name) + '</div><div style="margin-top:6px;color:#5d6a8c">Accepted electronically: ' + fmtDateTime(d.agreement_date || d.date_registered) + '</div><div style="display:inline-block;margin-top:8px;border:2px solid #0f9f6e;color:#0f9f6e;font-weight:800;font-size:12px;padding:3px 10px;border-radius:6px">ACCEPTED • ID ' + esc(d.amb_card_id || 'N/A') + '</div></div>' +
+    '<div style="flex:1"><div style="font-weight:800;color:#0a1f5c;font-size:13px;letter-spacing:0.5px">ON BEHALF OF IDT ACADEMY</div><div style="height:64px;display:flex;align-items:flex-end"><img src="' + SIGN + '" crossorigin="anonymous" style="max-height:62px;max-width:200px"></div><div style="border-top:1px solid #0d1b3d;padding-top:5px;font-weight:700">' + FOUNDER + '</div><div>Founder, IDT Academy</div><div style="margin-top:6px;color:#5d6a8c">Date: ' + fmtDate(d.agreement_date || d.date_registered) + '</div></div></div>';
 }
 
 async function renderPage(html) {
