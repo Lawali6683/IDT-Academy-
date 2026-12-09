@@ -124,7 +124,7 @@ input[type="checkbox"] { -webkit-appearance: auto; appearance: auto; }
 <div class="toast-wrap" id="toastWrap"></div>
 
 <header class="topbar">
-  <div class="nav-links"><a href="admin-ambasador.html">Ambassadors</a><a class="on" href="admin-pay.html">Withdrawals</a></div>
+  <div class="nav-links"><a href="admin-ambasador.html">Ambassadors</a><a class="on" href="adminpay.html">Withdrawals</a></div>
   <a class="top-link" href="#" id="logoutBtn"><i class="fa-solid fa-right-from-bracket"></i></a>
 </header>
 
@@ -135,8 +135,162 @@ input[type="checkbox"] { -webkit-appearance: auto; appearance: auto; }
 
 <div class="overlay" id="cfOverlay"><div class="sheet"><div class="sheet-head"><h3 id="cfTitle"></h3></div><p id="cfMsg" class="sub" style="margin:0"></p><div class="a-actions"><button class="btn btn-outline" id="cfNo">Cancel</button><button class="btn btn-green" id="cfYes"></button></div></div></div>
 
+<script>
+(function () {
+  function fail(msg) {
+    var l = document.getElementById('loader');
+    if (!l || l.classList.contains('off')) return;
+    var p = l.querySelector('p');
+    if (p) p.textContent = msg;
+    var bar = l.querySelector('.loader-bar');
+    if (bar) bar.style.display = 'none';
+  }
+  window.addEventListener('error', function (e) { fail('Page failed to load: ' + (e.message || 'script error') + '. Clear your browser cache and reload.'); });
+  window.addEventListener('unhandledrejection', function (e) { fail('Page failed to load: ' + ((e.reason && e.reason.message) || 'error') + '. Clear your browser cache and reload.'); });
+  setTimeout(function () { fail('This is taking longer than expected. Check your connection, then reload the page.'); }, 15000);
+})();
+</script>
 <script type="module">
-import { $, esc, money, fmtDate, toast, confirmBox, toggle, supabase, currentEmail, startAdmin } from './adminlib.js';
+let supabase = null;
+for (const path of ['../supabase.js', '/supabase.js', './supabase.js', '../js/supabase.js', '/js/supabase.js']) {
+  try {
+    supabase = (await import(path)).supabase;
+    if (supabase) break;
+  } catch (e) {}
+}
+if (!supabase) {
+  const msg = 'supabase.js was not found. Put it in the site root or next to this page, then reload.';
+  const box = document.querySelector('#loader p') || document.getElementById('loginError');
+  if (box) { box.textContent = msg; box.style.display = 'block'; }
+  const bar = document.querySelector('#loader .loader-bar');
+  if (bar) bar.style.display = 'none';
+  throw new Error(msg);
+}
+
+const optional = async (path) => { try { return await import(path); } catch (e) { return {}; } };
+const missing = async () => { throw new Error('A required file is missing.'); };
+
+const $ = (id) => document.getElementById(id);
+
+function esc(v) {
+  const d = document.createElement('div');
+  d.textContent = String(v == null ? '' : v);
+  return d.innerHTML;
+}
+
+function money(n) {
+  return Number(n || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function fmtDate(v) {
+  const d = v ? new Date(v) : null;
+  return d && !isNaN(d.getTime()) ? d.toLocaleString('en-NG', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Unknown date';
+}
+
+function toast(type, title, msg) {
+  const icons = { success: 'fa-circle-check', error: 'fa-circle-xmark', info: 'fa-circle-info' };
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.innerHTML = '<i class="fa-solid ' + (icons[type] || icons.info) + '"></i><div class="toast-body"><b>' + esc(title) + '</b><p>' + esc(msg) + '</p></div><button class="toast-x" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>';
+  const close = () => { t.classList.add('out'); setTimeout(() => t.remove(), 300); };
+  t.querySelector('.toast-x').onclick = close;
+  $('toastWrap').appendChild(t);
+  setTimeout(close, 7000);
+}
+
+function toggle(id, open) {
+  $(id).classList.toggle('open', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+
+function confirmBox(title, msg, label, onYes) {
+  $('cfTitle').textContent = title;
+  $('cfMsg').textContent = msg;
+  const yes = $('cfYes');
+  yes.textContent = label;
+  yes.onclick = () => { toggle('cfOverlay', false); onYes(); };
+  toggle('cfOverlay', true);
+}
+
+async function fetchAll(make) {
+  const rows = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await make().range(from, from + 999);
+    if (error) throw error;
+    rows.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  return rows;
+}
+
+async function currentEmail() {
+  const { data: { session } } = await supabase.auth.getSession();
+  return session && session.user && session.user.email ? session.user.email : 'admin';
+}
+
+function gateHtml() {
+  return '<div class="overlay open" id="gate" style="align-items:center;background:var(--navy)"><form class="card login-card" id="gateForm" novalidate style="margin:16px">' +
+    '<img class="logo" src="https://i.imgur.com/pk3ezM5.png" alt="IDT Academy"><h2 style="justify-content:center"><i class="fa-solid fa-user-lock"></i> Admin Login</h2>' +
+    '<div class="field"><label for="gEmail">Email</label><input id="gEmail" type="email" autocomplete="email"></div>' +
+    '<div class="field"><label for="gPass">Password</label><input id="gPass" type="password" autocomplete="current-password"></div>' +
+    '<div class="error-box" id="gErr"></div>' +
+    '<button class="btn btn-navy btn-block" id="gBtn" type="submit"><i class="fa-solid fa-right-to-bracket"></i> Login</button></form></div>';
+}
+
+function startAdmin(onReady) {
+  const logout = $('logoutBtn');
+  if (logout) {
+    logout.addEventListener('click', async (e) => {
+      e.preventDefault();
+      await supabase.auth.signOut();
+      window.location.reload();
+    });
+  }
+
+  const loader = $('loader');
+  const done = () => loader && loader.classList.add('off');
+
+  const showGate = () => {
+    if (!$('gate')) {
+      document.body.insertAdjacentHTML('beforeend', gateHtml());
+      $('gateForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = $('gBtn');
+        const err = $('gErr');
+        err.style.display = 'none';
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Signing in...';
+        try {
+          const { data, error } = await supabase.auth.signInWithPassword({ email: $('gEmail').value.trim(), password: $('gPass').value });
+          if (error || !data || !data.user) {
+            err.textContent = 'Incorrect email or password.';
+            err.style.display = 'block';
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Login';
+            return;
+          }
+          $('gate').remove();
+          onReady();
+        } catch (ex) {
+          err.textContent = 'Something went wrong. Check your connection and try again.';
+          err.style.display = 'block';
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Login';
+        }
+      });
+    }
+    done();
+  };
+
+  supabase.auth.getSession().then(({ data: { session } }) => {
+    if (session) {
+      done();
+      onReady();
+    } else {
+      showGate();
+    }
+  }).catch(showGate);
+}
 
 let pending = [];
 
