@@ -124,7 +124,7 @@ input[type="checkbox"] { -webkit-appearance: auto; appearance: auto; }
 <div class="toast-wrap" id="toastWrap"></div>
 
 <header class="topbar">
-  <div class="nav-links"><a href="admin-ambassadors.html">Ambassadors</a><a class="on" href="admin-pay.html">Withdrawals</a></div>
+  <div class="nav-links"><a href="admin-ambasador.html">Ambassadors</a><a class="on" href="admin-pay.html">Withdrawals</a></div>
   <a class="top-link" href="#" id="logoutBtn"><i class="fa-solid fa-right-from-bracket"></i></a>
 </header>
 
@@ -136,9 +136,8 @@ input[type="checkbox"] { -webkit-appearance: auto; appearance: auto; }
 <div class="overlay" id="cfOverlay"><div class="sheet"><div class="sheet-head"><h3 id="cfTitle"></h3></div><p id="cfMsg" class="sub" style="margin:0"></p><div class="a-actions"><button class="btn btn-outline" id="cfNo">Cancel</button><button class="btn btn-green" id="cfYes"></button></div></div></div>
 
 <script type="module">
-import { $, esc, money, fmtDate, toast, api, confirmBox, toggle, startAdmin } from './adminlib.js';
+import { $, esc, money, fmtDate, toast, confirmBox, toggle, supabase, currentEmail, startAdmin } from './adminlib.js';
 
-let tab = 'pending';
 let pending = [];
 
 function copyBtn(text, label) {
@@ -175,17 +174,21 @@ function renderPending() {
 async function loadPending() {
   $('list').innerHTML = '<div class="empty"><i class="fa-solid fa-spinner fa-spin"></i>Loading...</div>';
   try {
-    pending = (await api('withdrawals')).withdrawals;
+    const { data, error } = await supabase.from('pending').select('id, pending_pay').eq('pending_pay->>type', 'ambassador');
+    if (error) throw error;
+    pending = data || [];
     renderPending();
   } catch (e) {
-    $('list').innerHTML = '<div class="empty">Could not load. Please reload the page.</div>';
+    $('list').innerHTML = '<div class="empty">Could not load. Make sure you are logged in with the admin account, then reload the page.</div>';
   }
 }
 
 async function loadPaid() {
   $('list').innerHTML = '<div class="empty"><i class="fa-solid fa-spinner fa-spin"></i>Loading...</div>';
   try {
-    const rows = (await api('paid')).paid;
+    const { data, error } = await supabase.from('completepay').select('id, complete_pay, date_complet').eq('complete_pay->>type', 'ambassador').order('date_complet', { ascending: false }).limit(200);
+    if (error) throw error;
+    const rows = data || [];
     $('list').innerHTML = rows.length ? rows.map((r) => {
       const d = r.complete_pay || {};
       return '<div class="a-card"><div class="a-head"><div><b>' + esc(d.user_name || d.account_name || 'Ambassador') + '</b><small>' + esc(d.user_email || '') + '</small></div><span class="badge ok">Paid</span></div>' +
@@ -195,8 +198,71 @@ async function loadPaid() {
         '<div class="a-row"><i class="fa-solid fa-check-circle" style="color:var(--green)"></i> ' + esc(fmtDate(d.paid_date || r.date_complet)) + ' • ' + esc(d.paid_by || 'admin') + '</div></div>';
     }).join('') : '<div class="empty"><i class="fa-solid fa-receipt"></i>No payments recorded yet.</div>';
   } catch (e) {
-    $('list').innerHTML = '<div class="empty">Could not load. Please reload the page.</div>';
+    $('list').innerHTML = '<div class="empty">Could not load. Make sure you are logged in with the admin account, then reload the page.</div>';
   }
+}
+
+async function removeRequest(id) {
+  const { data, error } = await supabase.from('pending').delete().eq('id', id).eq('pending_pay->>type', 'ambassador').select('id');
+  if (error || !data || !data.length) throw new Error('Could not delete this request.');
+}
+
+async function payRequest(id) {
+  const rec = await supabase.from('pending').select('id, pending_pay').eq('id', id).maybeSingle();
+  if (rec.error || !rec.data) throw new Error('This request is no longer pending. It may already have been processed.');
+
+  const d = rec.data.pending_pay || {};
+  if (d.type !== 'ambassador') throw new Error('This is not an ambassador request.');
+
+  const amount = Number(d.amount) || 0;
+  const userId = d.user_id;
+  const prof = await supabase.from('user_profiles').select('id, user_data').eq('id', userId).maybeSingle();
+  if (prof.error || !prof.data || !prof.data.user_data) throw new Error('Could not load the ambassador profile. Nothing was changed.');
+
+  const ud = prof.data.user_data;
+  const balance = Number(ud.ambBalance) || 0;
+  if (amount <= 0 || amount > balance) throw new Error('Ambassador balance (₦' + money(balance) + ') is lower than the requested amount.');
+
+  const now = new Date().toISOString();
+  const paidBy = await currentEmail();
+  const record = Object.assign({}, d, { paid_date: now, paid_by: paidBy });
+  const newBalance = balance - amount;
+  const merged = Object.assign({}, ud, {
+    ambBalance: newBalance,
+    total_withdrawn: (Number(ud.total_withdrawn) || 0) + amount,
+    transactions: [record].concat(Array.isArray(ud.transactions) ? ud.transactions : [])
+  });
+
+  const up = await supabase.from('user_profiles').update({ user_data: merged }).eq('id', userId).select('id');
+  if (up.error || !up.data || !up.data.length) throw new Error('Could not deduct the balance. Nothing was changed.');
+
+  const warnings = [];
+  const ins = await supabase.from('completepay').insert({ complete_pay: record, date_complet: now });
+  if (ins.error) warnings.push('Balance was deducted but the payment could not be saved in history.');
+
+  const del = await supabase.from('pending').delete().eq('id', id).select('id');
+  if (del.error || !del.data || !del.data.length) warnings.push('Payment recorded but the pending request could not be removed. Delete it manually to avoid double payment.');
+
+  let emailSent = false;
+  try {
+    const res = await fetch('/api/congr', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        full_name: d.user_name || 'Ambassador',
+        account_number: d.account_number || '',
+        account_name: d.account_name || '',
+        amount: d.amount || 0,
+        email: d.user_email || '',
+        paid_date: now,
+        bank_name: d.bank_name || ''
+      })
+    });
+    const out = await res.json();
+    emailSent = !!(out && out.success);
+  } catch (e) {}
+
+  return { amount, balance: newBalance, emailSent, warnings };
 }
 
 async function act(card, kind) {
@@ -204,10 +270,12 @@ async function act(card, kind) {
   const buttons = card.querySelectorAll('button');
   buttons.forEach((b) => { b.disabled = true; });
   try {
-    const out = await api(kind, { id });
     if (kind === 'pay') {
+      const out = await payRequest(id);
       toast('success', 'Paid', '₦' + money(out.amount) + ' paid. New balance: ₦' + money(out.balance) + (out.emailSent ? '. Email sent.' : '. Email could not be sent.'));
+      out.warnings.forEach((w) => toast('error', 'Warning', w));
     } else {
+      await removeRequest(id);
       toast('success', 'Deleted', 'The request has been deleted.');
     }
     pending = pending.filter((p) => String(p.id) !== id);
@@ -239,8 +307,7 @@ $('list').addEventListener('click', (e) => {
 document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
   document.querySelectorAll('.tab').forEach((x) => x.classList.remove('on'));
   t.classList.add('on');
-  tab = t.dataset.tab;
-  if (tab === 'pending') loadPending(); else loadPaid();
+  if (t.dataset.tab === 'pending') loadPending(); else loadPaid();
 }));
 
 $('cfNo').addEventListener('click', () => toggle('cfOverlay', false));
