@@ -124,7 +124,7 @@ input[type="checkbox"] { -webkit-appearance: auto; appearance: auto; }
 <div class="toast-wrap" id="toastWrap"></div>
 
 <header class="topbar">
-  <div class="nav-links"><a class="on" href="admin-ambassadors.html">Ambassadors</a><a href="admin-pay.html">Withdrawals</a></div>
+  <div class="nav-links"><a class="on" href="admin-ambasador.html">Ambassadors</a><a href="admin-pay.html">Withdrawals</a></div>
   <a class="top-link" href="#" id="logoutBtn"><i class="fa-solid fa-right-from-bracket"></i></a>
 </header>
 
@@ -139,9 +139,9 @@ input[type="checkbox"] { -webkit-appearance: auto; appearance: auto; }
 <div class="overlay" id="cfOverlay"><div class="sheet"><div class="sheet-head"><h3 id="cfTitle"></h3></div><p id="cfMsg" class="sub" style="margin:0"></p></div></div>
 
 <script type="module">
-import { $, esc, money, toast, toggle, api, startAdmin } from './adminlib.js';
+import { $, esc, money, toast, toggle, fetchAll, supabase, startAdmin } from './adminlib.js';
 import { cardImages, downloadCardPng, downloadCardPdf } from './idcard.js?v=3';
-import { downloadAgreement, viewAgreement } from './agreement.js?v=3';
+import { viewAgreement } from './agreement.js?v=3';
 
 let all = [];
 let current = null;
@@ -207,6 +207,37 @@ async function showCard(a) {
   }
 }
 
+async function loadAmbassadors() {
+  const [people, refs] = await Promise.all([
+    fetchAll(() => supabase.from('user_profiles').select('id, user_data').eq('user_data->>account_type', 'ambassador').order('id')),
+    fetchAll(() => supabase.from('user_profiles').select('id, user_data').ilike('user_data->>referred_by', 'amb%').order('id'))
+  ]);
+
+  const byCode = {};
+  refs.forEach((r) => {
+    const d = r.user_data || {};
+    const key = String(d.referred_by || '').toUpperCase();
+    if (!byCode[key]) byCode[key] = [];
+    byCode[key].push(d);
+  });
+
+  all = people.map((row) => {
+    const ud = row.user_data || {};
+    const list = byCode[String(ud.referral_code || '').toUpperCase()] || [];
+    const paid = list.filter((d) => d.status === 'active');
+    return {
+      id: row.id,
+      profile: ud,
+      total: list.length,
+      paid: paid.length,
+      unpaid: list.length - paid.length,
+      earned: paid.reduce((s, d) => s + (Number(d.amb_commission) || 0), 0),
+      balance: Number(ud.ambBalance) || 0,
+      withdrawn: Number(ud.total_withdrawn) || 0
+    };
+  }).sort((a, b) => b.paid - a.paid || b.total - a.total);
+}
+
 $('list').addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-act]');
   if (!btn) return;
@@ -214,10 +245,7 @@ $('list').addEventListener('click', (e) => {
   if (!a) return;
   if (btn.dataset.act === 'detail') showDetail(a);
   if (btn.dataset.act === 'card') showCard(a);
-  if (btn.dataset.act === 'agree') {
-    const run = busy(btn, () => viewAgreement(a.profile));
-    run();
-  }
+  if (btn.dataset.act === 'agree') busy(btn, () => viewAgreement(a.profile))();
 });
 
 $('cardPng').addEventListener('click', function () { busy(this, () => downloadCardPng(current))(); });
@@ -228,12 +256,11 @@ document.querySelectorAll('.overlay').forEach((o) => o.addEventListener('click',
 
 startAdmin(async () => {
   try {
-    const out = await api('ambassadors');
-    all = out.ambassadors;
+    await loadAmbassadors();
     renderTotals();
     renderList();
   } catch (e) {
-    toast('error', 'Load Error', 'Could not load ambassadors. Please reload the page.');
+    toast('error', 'Load Error', 'Could not load ambassadors. Make sure you are logged in with the admin account.');
   }
 });
 </script>
