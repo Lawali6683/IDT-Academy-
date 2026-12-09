@@ -1,5 +1,7 @@
 import { supabase } from '../supabase.js';
 
+export { supabase };
+
 export const $ = (id) => document.getElementById(id);
 
 export function esc(v) {
@@ -25,7 +27,7 @@ export function toast(type, title, msg) {
   const close = () => { t.classList.add('out'); setTimeout(() => t.remove(), 300); };
   t.querySelector('.toast-x').onclick = close;
   $('toastWrap').appendChild(t);
-  setTimeout(close, 6000);
+  setTimeout(close, 7000);
 }
 
 export function toggle(id, open) {
@@ -42,26 +44,20 @@ export function confirmBox(title, msg, label, onYes) {
   toggle('cfOverlay', true);
 }
 
-export async function api(action, extra) {
+export async function fetchAll(make) {
+  const rows = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await make().range(from, from + 999);
+    if (error) throw error;
+    rows.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  return rows;
+}
+
+export async function currentEmail() {
   const { data: { session } } = await supabase.auth.getSession();
-  if (!session) {
-    const e = new Error('auth');
-    e.denied = true;
-    throw e;
-  }
-  const res = await fetch('/api/ambadmin', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
-    body: JSON.stringify(Object.assign({ action }, extra || {}))
-  });
-  const out = await res.json().catch(() => ({}));
-  if (res.status === 401 || res.status === 403) {
-    const e = new Error('denied');
-    e.denied = true;
-    throw e;
-  }
-  if (!res.ok || !out.success) throw new Error(out.error || 'Request failed');
-  return out;
+  return session && session.user && session.user.email ? session.user.email : 'admin';
 }
 
 function gateHtml() {
@@ -86,39 +82,44 @@ export function startAdmin(onReady) {
   const loader = $('loader');
   const done = () => loader && loader.classList.add('off');
 
-  const showGate = (message) => {
+  const showGate = () => {
     if (!$('gate')) {
       document.body.insertAdjacentHTML('beforeend', gateHtml());
       $('gateForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const btn = $('gBtn');
+        const err = $('gErr');
+        err.style.display = 'none';
         btn.disabled = true;
-        $('gErr').style.display = 'none';
-        const { error } = await supabase.auth.signInWithPassword({ email: $('gEmail').value.trim(), password: $('gPass').value });
-        if (error) {
-          btn.disabled = false;
-          $('gErr').textContent = 'Email ko password ba daidai ba ne.';
-          $('gErr').style.display = 'block';
-          return;
-        }
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Signing in...';
         try {
-          await api('ping');
+          const { data, error } = await supabase.auth.signInWithPassword({ email: $('gEmail').value.trim(), password: $('gPass').value });
+          if (error || !data || !data.user) {
+            err.textContent = 'Incorrect email or password.';
+            err.style.display = 'block';
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Login';
+            return;
+          }
           $('gate').remove();
           onReady();
-        } catch (err) {
-          await supabase.auth.signOut();
+        } catch (ex) {
+          err.textContent = 'Something went wrong. Check your connection and try again.';
+          err.style.display = 'block';
           btn.disabled = false;
-          $('gErr').textContent = err.denied ? 'Wannan account ba shi da izinin Admin.' : 'Akwai matsala. Sake gwadawa.';
-          $('gErr').style.display = 'block';
+          btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Login';
         }
       });
-    }
-    if (message) {
-      $('gErr').textContent = message;
-      $('gErr').style.display = 'block';
     }
     done();
   };
 
-  api('ping').then(() => { done(); onReady(); }).catch((err) => showGate(err.denied && err.message === 'denied' ? 'Wannan account ba shi da izinin Admin.' : ''));
+  supabase.auth.getSession().then(({ data: { session } }) => {
+    if (session) {
+      done();
+      onReady();
+    } else {
+      showGate();
+    }
+  }).catch(showGate);
 }
