@@ -55,6 +55,7 @@ export async function onRequest(context) {
   const request = context.request;
   const env = context.env;
   if (request.method === 'OPTIONS') return reply(request, null, 204);
+  if (request.method === 'GET') return reply(request, { aiki: true, gemini: !!env.GEMINI_API_KEY, openrouter: !!(env.OPENROUTER_API_KEY && env.OPENROUTER_MODEL) }, 200);
   if (request.method !== 'POST') return reply(request, { error: 'POST kawai' }, 405);
   if (!ORIGINS.includes(request.headers.get('Origin'))) return reply(request, { error: 'Ba a yarda ba' }, 403);
   const b = await request.json().catch(function () { return null; });
