@@ -1,16 +1,13 @@
 const TIMEOUT = 90000;
-const ORIGINS = ['https://idtacademy.pages.dev', 'http://localhost:8080', 'https://idtacademy.com.ng'];
-
 function reply(request, body, status) {
-  const origin = request.headers.get('Origin');
   return new Response(body === null ? null : JSON.stringify(body), {
     status: status,
     headers: {
       'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': ORIGINS.includes(origin) ? origin : ORIGINS[0],
-      'Access-Control-Allow-Headers': 'Content-Type',
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Vary': 'Origin'
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Headers': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Cache-Control': 'no-store'
     }
   });
 }
@@ -57,7 +54,6 @@ export async function onRequest(context) {
   if (request.method === 'OPTIONS') return reply(request, null, 204);
   if (request.method === 'GET') return reply(request, { aiki: true, gemini: !!env.GEMINI_API_KEY, openrouter: !!(env.OPENROUTER_API_KEY && env.OPENROUTER_MODEL) }, 200);
   if (request.method !== 'POST') return reply(request, { error: 'POST kawai' }, 405);
-  if (!ORIGINS.includes(request.headers.get('Origin'))) return reply(request, { error: 'Ba a yarda ba' }, 403);
   const b = await request.json().catch(function () { return null; });
   if (!b || !b.jiha || !(b.aiki || b.sashe)) return reply(request, { error: 'Bayani bai cika ba' }, 400);
   const clean = function (v, n) { return String(v || '').slice(0, n); };
@@ -92,4 +88,3 @@ export async function onRequest(context) {
   }
   return reply(request, { error: last }, 502);
 }
-
