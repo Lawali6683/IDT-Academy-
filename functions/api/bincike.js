@@ -25,19 +25,23 @@ const SYSTEM = [
 async function post(url, headers, payload) {
   const res = await fetch(url, { method: 'POST', headers: headers, body: JSON.stringify(payload), signal: AbortSignal.timeout(TIMEOUT) });
   const data = await res.json().catch(function () { return null; });
+  if (res.status === 429) throw new Error('Quota na AI ya kare. Jira kadan, ko ka kunna billing a Google AI Studio.');
   if (!res.ok || !data) throw new Error((data && data.error && data.error.message) || 'AI error ' + res.status);
   return data;
 }
 
-async function gemini(env, prompt, image) {
+async function gemini(env, prompt, file, tools) {
   const model = env.GEMINI_MODEL || 'gemini-3.8-flash';
   const data = await post('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent',
     { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
-    { systemInstruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: 'user', parts: image ? [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: image } }] : [{ text: prompt }] }], tools: [{ google_search: {} }, { url_context: {} }] });
+    { systemInstruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: 'user', parts: file ? [{ text: prompt }, { inline_data: file }] : [{ text: prompt }] }], tools: tools });
   const c = data.candidates && data.candidates[0];
   const text = ((c && c.content && c.content.parts) || []).map(function (p) { return p.thought ? '' : p.text || ''; }).join('');
   const chunks = (c && c.groundingMetadata && c.groundingMetadata.groundingChunks) || [];
-  return { text: text, sources: chunks.filter(function (x) { return x.web; }).map(function (x) { return { url: x.web.uri, title: x.web.title }; }) };
+  const read = (c && c.urlContextMetadata && c.urlContextMetadata.urlMetadata) || [];
+  const found = chunks.filter(function (x) { return x.web; }).map(function (x) { return { url: x.web.uri, title: x.web.title }; });
+  const opened = read.filter(function (x) { return /SUCCESS/.test(x.urlRetrievalStatus || ''); }).map(function (x) { return { url: x.retrievedUrl }; });
+  return { text: text, sources: found.concat(opened) };
 }
 
 async function openRouter(env, prompt) {
@@ -70,14 +74,22 @@ export async function onRequest(context) {
     if (!image) return reply(request, { error: 'Babu hoto' }, 400);
     prompt = head + 'Duba wannan hoton shaida: me aka rubuta, wace hukuma ko kungiya ya nuna, akwai alamun gyara ko kage, kuma me ya kamata a tabbatar. Kada ka gane ko bayyana wani mutum ta fuskarsa. Kada ka ce hoton na gaskiya ne ba tare da hujja ba.';
   }
+  let tools = [{ google_search: {} }, { url_context: {} }];
+  let file = image ? { mime_type: 'image/jpeg', data: image } : null;
+  if (b.aiki === 'karanta') {
+    const pdf = clean(b.fayil, 15000000);
+    if (pdf) file = { mime_type: 'application/pdf', data: pdf };
+    tools = pdf ? [] : [{ url_context: {} }];
+    prompt = head + 'Karanta ' + (pdf ? 'wannan PDF' : 'wadannan adireshi: ' + clean(b.links, 1500)) + '. Fitar da kudade, ayyuka, kwangiloli, ranaku da hukumomi, tare da lambar shafi idan akwai. Abin da ke ciki kawai za ka fada. Idan ba ka iya budewa ba, ka fada.';
+  }
   const tries = [];
   if (env.GEMINI_API_KEY) tries.push(gemini);
-  if (!image && env.OPENROUTER_API_KEY && env.OPENROUTER_MODEL) tries.push(openRouter);
+  if (!file && b.aiki !== 'karanta' && env.OPENROUTER_API_KEY && env.OPENROUTER_MODEL) tries.push(openRouter);
   let last = 'Babu API key';
   for (const fn of tries) {
     try {
-      const out = await fn(env, prompt, image);
-      if (out.text.trim() && (image || out.sources.length)) {
+      const out = await fn(env, prompt, file, tools);
+      if (out.text.trim() && (file || out.sources.length)) {
         if (b.aiki === 'bayani' || b.aiki === 'kudi') out.json = JSON.parse(out.text.slice(out.text.indexOf('{'), out.text.lastIndexOf('}') + 1));
         return reply(request, out, 200);
       }
