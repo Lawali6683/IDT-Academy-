@@ -126,6 +126,7 @@ async function searchOpenRouter(env, prompt) {
 }
 
 function extractJson(text) {
+  if (text.indexOf('{') < 0) throw new Error('AI bai dawo da jeri ba');
   return JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
 }
 
@@ -154,7 +155,7 @@ async function handle(body, env) {
       'Amsa da JSON kawai: {"jerin":[{"kwanan":"YYYY-MM-DD","taken":"kanun a Hausa","bayani":"jimla biyu a Hausa","kudi":"","kafa":"domain.com"}],"kammala":false}';
     const errors = [];
     const attempts = [];
-    if (env.GEMINI_API_KEY) [env.GEMINI_MODEL || 'gemini-2.5-flash', 'gemini-2.5-flash-lite'].forEach(function (m) { attempts.push(['Gemini ' + m, function () { return searchGemini(env, ask, m); }]); });
+    if (env.GEMINI_API_KEY) [env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'].filter(function (m, i, a) { return m && a.indexOf(m) === i; }).forEach(function (m) { attempts.push(['Gemini ' + m, function () { return searchGemini(env, ask, m); }]); });
     if (env.OPENROUTER_API_KEY) attempts.push(['OpenRouter', function () { return searchOpenRouter(env, ask); }]);
     for (const [name, fn] of attempts) {
       try {
@@ -167,10 +168,11 @@ async function handle(body, env) {
         });
         return jsonResponse({ jerin: list, kammala: !!data.kammala || !list.length, hujjoji: r.sources.length }, 200);
       } catch (e) {
-        errors.push(name + ': ' + e.message);
+        errors.push(name + ': ' + String(e.message).replace(/\s+/g, ' ').slice(0, 110));
       }
     }
-    return jsonResponse({ error: errors.join(' | ') || 'GEMINI_API_KEY is not configured.' }, 502);
+    const quota = errors.some(function (x) { return /429|quota/i.test(x); });
+    return jsonResponse({ error: (errors.join(' | ') || 'GEMINI_API_KEY is not configured.') + (quota ? ' | Quota ta kare: Google Search ba ya cikin free tier. Kunna billing a Google AI Studio, ko saka OPENROUTER_API_KEY mai credit.' : '') }, 502);
   }
 
   if (task === 'fassara') {
