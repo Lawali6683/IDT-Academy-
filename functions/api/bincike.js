@@ -100,6 +100,31 @@ async function callOpenRouter(env, prompt) {
   return data.choices[0].message.content || '';
 }
 
+async function searchGemini(env, prompt, model) {
+  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + env.GEMINI_API_KEY, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0.2 } })
+  });
+  if (!res.ok) throw new Error('AI error ' + res.status + ': ' + (await res.text().catch(() => '')).slice(0, 200));
+  const data = await res.json();
+  const c = data.candidates && data.candidates[0];
+  const text = ((c && c.content && c.content.parts) || []).map((p) => p.text || '').join('');
+  const chunks = (c && c.groundingMetadata && c.groundingMetadata.groundingChunks) || [];
+  return { text: text, sources: chunks.filter((x) => x.web).map((x) => ({ url: x.web.uri, title: x.web.title })) };
+}
+
+async function searchOpenRouter(env, prompt) {
+  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + env.OPENROUTER_API_KEY },
+    body: JSON.stringify({ model: env.OPENROUTER_MODEL || 'openrouter/auto', plugins: [{ id: 'web' }], max_tokens: 4096, messages: [{ role: 'user', content: prompt }] })
+  });
+  if (!res.ok) throw new Error('OpenRouter error ' + res.status);
+  const msg = (await res.json()).choices[0].message;
+  return { text: msg.content || '', sources: (msg.annotations || []).filter((a) => a.url_citation).map((a) => ({ url: a.url_citation.url, title: a.url_citation.title })) };
+}
+
 function extractJson(text) {
   return JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
 }
@@ -120,6 +145,33 @@ async function handle(body, env) {
   const state = clean(body.jiha, 40) + ' State';
   const task = clean(body.aiki, 20);
   if (task === 'labarai') return jsonResponse({ items: await news(clean(body.tambaya, 200)) }, 200);
+
+  if (task === 'tattara') {
+    const known = (Array.isArray(body.an_samu) ? body.an_samu : []).slice(-60).map(function (t) { return '- ' + clean(t, 160); }).join('\n');
+    const ask = RULES + '\nYi binciken Google a yanar gizo kan Gwamna Dauda Lawal na Jihar Zamfara. Rukuni: ' + clean(body.rukuni, 80) + '. Abin da za a nema: ' + clean(body.bayani, 300) + '. Lokaci: ' + clean(body.daga, 10) + ' zuwa ' + new Date().toISOString().slice(0, 10) + '.\n' +
+      'Jera har 8 SABBIN abubuwa da ba cikin wannan jerin:\n' + (known || '(babu)') + '\n' +
+      'Kowanne dole ya bayyana a wata kafa ta labarai ko hukuma. Saka kafa (domain) da ta bayar da shi, ranar da aka wallafa, da kudin da aka ambata. Ka hada da martanin Gwamna ko sakamakon kotu idan akwai. Idan babu sauran abubuwa, saka kammala:true.\n' +
+      'Amsa da JSON kawai: {"jerin":[{"kwanan":"YYYY-MM-DD","taken":"kanun a Hausa","bayani":"jimla biyu a Hausa","kudi":"","kafa":"domain.com"}],"kammala":false}';
+    const errors = [];
+    const attempts = [];
+    if (env.GEMINI_API_KEY) [env.GEMINI_MODEL || 'gemini-2.5-flash', 'gemini-2.5-flash-lite'].forEach(function (m) { attempts.push(['Gemini ' + m, function () { return searchGemini(env, ask, m); }]); });
+    if (env.OPENROUTER_API_KEY) attempts.push(['OpenRouter', function () { return searchOpenRouter(env, ask); }]);
+    for (const [name, fn] of attempts) {
+      try {
+        const r = await fn();
+        const data = extractJson(r.text);
+        const list = (Array.isArray(data.jerin) ? data.jerin : []).slice(0, 8).map(function (x) {
+          const host = String(x.kafa || '').toLowerCase().replace(/^www\./, '');
+          const hit = host && r.sources.find(function (c) { return String(c.title || '').toLowerCase().replace(/^www\./, '').includes(host) || host.includes(String(c.title || '').toLowerCase().replace(/^www\./, '')); });
+          return { kwanan: clean(x.kwanan, 10), taken: clean(x.taken, 300), bayani: clean(x.bayani, 600), kudi: clean(x.kudi, 120), kafa: clean(x.kafa, 80), url: hit ? hit.url : '' };
+        });
+        return jsonResponse({ jerin: list, kammala: !!data.kammala || !list.length, hujjoji: r.sources.length }, 200);
+      } catch (e) {
+        errors.push(name + ': ' + e.message);
+      }
+    }
+    return jsonResponse({ error: errors.join(' | ') || 'GEMINI_API_KEY is not configured.' }, 502);
+  }
 
   if (task === 'fassara') {
     const list = (Array.isArray(body.jerin) ? body.jerin : []).slice(0, 10).map(function (t, i) { return (i + 1) + '. ' + clean(t, 300); }).join('\n');
