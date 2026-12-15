@@ -141,39 +141,139 @@ const TOPICS = [
   ['Mizani', 'governor achievement criticism']
 ];
 
+async function bingNews(q) {
+  const res = await fetch('https://www.bing.com/news/search?format=RSS&count=30&q=' + encodeURIComponent(q), { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(15000) });
+  if (!res.ok) throw new Error('Bing ' + res.status);
+  const xml = await res.text();
+  const get = function (block, tag) {
+    const m = block.match(new RegExp('<' + tag + '[^>]*>([\\s\\S]*?)</' + tag + '>'));
+    return m ? m[1].replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim() : '';
+  };
+  return (xml.match(/<item>[\s\S]*?<\/item>/g) || []).map(function (x) {
+    let url = get(x, 'link');
+    try { url = new URL(url).searchParams.get('url') || url; } catch (e) {}
+    return { title: get(x, 'title'), url: url, source: get(x, 'News:Source'), date: new Date(get(x, 'pubDate')).toISOString().slice(0, 10) };
+  });
+}
+
+async function gdelt(q, from, to) {
+  const stamp = function (d) { return d.toISOString().replace(/[-:T]/g, '').slice(0, 14); };
+  const res = await fetch('https://api.gdeltproject.org/api/v2/doc/doc?mode=artlist&format=json&maxrecords=50&sort=datedesc&query=' + encodeURIComponent(q) + '&startdatetime=' + stamp(from) + '&enddatetime=' + stamp(to), { signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error('GDELT ' + res.status);
+  const data = await res.json().catch(() => ({}));
+  return (data.articles || []).map(function (x) {
+    const d = String(x.seendate || '');
+    return { title: x.title, url: x.url, source: x.domain, date: d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6, 8) };
+  });
+}
+
+async function tattara(body, env, clean) {
+  const round = Math.max(0, Math.min(40, Number(body.zagaye) || 0));
+  const from = new Date(Date.UTC(2023, 4, 29));
+  from.setUTCMonth(from.getUTCMonth() + 6 * round);
+  const to = new Date(from);
+  to.setUTCMonth(to.getUTCMonth() + 6);
+  const kw = clean(body.kw, 200) || 'budget';
+  const used = new Set((Array.isArray(body.urls) ? body.urls : []).map(String));
+  const errors = [];
+  let found = [];
+  if (from < new Date()) {
+    const jobs = [gdelt('"Dauda Lawal" (' + kw + ')', from, to)];
+    if (round === 0) jobs.push(bingNews('"Dauda Lawal" ' + kw.replace(/ OR /g, ' ')));
+    const done = await Promise.allSettled(jobs);
+    done.forEach(function (r) { if (r.status === 'fulfilled') found = found.concat(r.value); else errors.push(r.reason.message); });
+  }
+  const seen = new Set();
+  const evidence = found.filter(function (x) {
+    const key = String(x.title || '').toLowerCase();
+    if (!x.title || !/^https?:\/\//.test(x.url) || seen.has(key) || used.has(x.url) || !/zamfara|lawal|dauda/i.test(x.title)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, 15);
+  if (!evidence.length) return jsonResponse({ jerin: [], kammala: false, babu: errors.join(' | ') }, 200);
+  const list = evidence.map(function (x, i) { return '[' + (i + 1) + '] ' + x.title + ' (' + x.source + ', ' + x.date + ')'; }).join('\n');
+  const ask = RULES + '\nRukuni: ' + clean(body.rukuni, 80) + '. Daga cikin kanun labaran nan, zabi wadanda suka shafi kudi, mukami, kwangila, tallafi, tafiye-tafiye ko zargi da suka shafi Gwamna Dauda Lawal ko Zamfara. ' +
+    'Ga kowanne: n (lambar), taken (a Hausa), bayani (jimla daya ko biyu daga kanun kawai, kada ka kara abin da ba ya ciki), kudi (idan kanun ya ambata). Barin wadanda ba su shafi ba.\nKANUN LABARAI:\n' + list +
+    '\nAmsa da JSON: {"jerin":[{"n":1,"taken":"","bayani":"","kudi":""}]}';
+  const attempts = [];
+  [env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'].filter(function (m, i, a) { return m && a.indexOf(m) === i; }).forEach(function (m) {
+    attempts.push(['Gemini ' + m, function () { return callGemini(Object.assign({}, env, { GEMINI_MODEL: m }), ask, [], true); }]);
+  });
+  if (env.OPENROUTER_API_KEY) attempts.push(['OpenRouter', function () { return callOpenRouter(env, ask); }]);
+  for (const [name, fn] of attempts) {
+    if (name.startsWith('Gemini') && !env.GEMINI_API_KEY) continue;
+    try {
+      const data = extractJson(await fn());
+      const jerin = (Array.isArray(data.jerin) ? data.jerin : []).map(function (x) {
+        const e = evidence[Number(x.n) - 1];
+        return e ? { kwanan: e.date, taken: clean(x.taken, 300), bayani: clean(x.bayani, 600), kudi: clean(x.kudi, 120), kafa: clean(e.source, 80), url: e.url } : null;
+      }).filter(Boolean);
+      return jsonResponse({ jerin: jerin, kammala: false, an_duba: evidence.map(function (x) { return x.url; }) }, 200);
+    } catch (e) {
+      errors.push(name + ': ' + String(e.message).replace(/\s+/g, ' ').slice(0, 90));
+    }
+  }
+  const quota = errors.some(function (x) { return /429|quota|402/i.test(x); });
+  return jsonResponse({ error: errors.join(' | ') + (quota ? ' | Quota ta kare. Shafin zai jira ya ci gaba da kansa.' : '') }, 502);
+}
+
 async function handle(body, env) {
   const clean = function (v, n) { return String(v || '').slice(0, n); };
   const state = clean(body.jiha, 40) + ' State';
   const task = clean(body.aiki, 20);
   if (task === 'labarai') return jsonResponse({ items: await news(clean(body.tambaya, 200)) }, 200);
 
-  if (task === 'tattara') {
-    const known = (Array.isArray(body.an_samu) ? body.an_samu : []).slice(-60).map(function (t) { return '- ' + clean(t, 160); }).join('\n');
-    const ask = RULES + '\nYi binciken Google a yanar gizo kan Gwamna Dauda Lawal na Jihar Zamfara. Rukuni: ' + clean(body.rukuni, 80) + '. Abin da za a nema: ' + clean(body.bayani, 300) + '. Lokaci: ' + clean(body.daga, 10) + ' zuwa ' + new Date().toISOString().slice(0, 10) + '.\n' +
-      'Jera har 8 SABBIN abubuwa da ba cikin wannan jerin:\n' + (known || '(babu)') + '\n' +
-      'Kowanne dole ya bayyana a wata kafa ta labarai ko hukuma. Saka kafa (domain) da ta bayar da shi, ranar da aka wallafa, da kudin da aka ambata. Ka hada da martanin Gwamna ko sakamakon kotu idan akwai. Idan babu sauran abubuwa, saka kammala:true.\n' +
-      'Amsa da JSON kawai: {"jerin":[{"kwanan":"YYYY-MM-DD","taken":"kanun a Hausa","bayani":"jimla biyu a Hausa","kudi":"","kafa":"domain.com"}],"kammala":false}';
+  if (task === 'tushe') {
+    const q = clean(body.q, 250);
     const errors = [];
-    const attempts = [];
-    if (env.GEMINI_API_KEY) [env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'].filter(function (m, i, a) { return m && a.indexOf(m) === i; }).forEach(function (m) { attempts.push(['Gemini ' + m, function () { return searchGemini(env, ask, m); }]); });
-    if (env.OPENROUTER_API_KEY) attempts.push(['OpenRouter', function () { return searchOpenRouter(env, ask); }]);
-    for (const [name, fn] of attempts) {
+    try {
+      const res = await fetch('https://www.bing.com/news/search?format=rss&mkt=en-NG&count=50&q=' + encodeURIComponent(q), { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(20000) });
+      if (!res.ok) throw new Error(String(res.status));
+      const xml = await res.text();
+      const get = function (b, t) {
+        const m = b.match(new RegExp('<' + t + '[^>]*>([\\s\\S]*?)</' + t + '>'));
+        return m ? m[1].replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&').trim() : '';
+      };
+      const items = (xml.match(/<item>[\s\S]*?<\/item>/g) || []).map(function (x) {
+        let link = get(x, 'link');
+        const m = link.match(/[?&]url=([^&]+)/);
+        if (m) link = decodeURIComponent(m[1]);
+        let host = '';
+        try { host = new URL(link).hostname.replace(/^www\./, ''); } catch (e) {}
+        const d = new Date(get(x, 'pubDate'));
+        return { title: get(x, 'title'), url: link, date: isNaN(d) ? '' : d.toISOString().slice(0, 10), source: host };
+      });
+      if (items.length) return jsonResponse({ items: items }, 200);
+    } catch (e) {
+      errors.push('Bing: ' + e.message);
+    }
+    try {
+      const g = await news(q);
+      return jsonResponse({ items: g.map(function (n) { return { title: n.title, url: n.url, date: n.date, source: n.source }; }) }, 200);
+    } catch (e) {
+      errors.push('Google News: ' + e.message);
+    }
+    return jsonResponse({ error: 'An kasa samun labarai. ' + errors.join(' | ') }, 502);
+  }
+
+  if (task === 'tsara') {
+    const heads = (Array.isArray(body.jerin) ? body.jerin : []).slice(0, 8);
+    const list = heads.map(function (h, i) { return (i + 1) + '. ' + clean(h.title, 250) + ' (' + clean(h.source, 60) + ', ' + clean(h.date, 10) + ')'; }).join('\n');
+    const ask = RULES + '\nGa kanun labarai masu lamba. Ga kowanne: fassara kanun zuwa Hausa, rubuta bayani jimla daya daga cikin kanun kawai ba tare da kari ba, saka kudin da kanun ya ambata ko "", sannan alaka:true idan yana da alaka da kudi, mukami ko shari\'a na Gwamna Dauda Lawal ko gwamnatin Zamfara, in ba haka ba false. Amsa da JSON: {"jerin":[{"n":1,"taken":"","bayani":"","kudi":"","alaka":true}]}\n' + list;
+    const errors = [];
+    if (!env.GEMINI_API_KEY) return jsonResponse({ error: 'GEMINI_API_KEY is not configured.' }, 500);
+    for (const m of [env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-3.5-flash-lite'].filter(function (x, i, a) { return x && a.indexOf(x) === i; })) {
       try {
-        const r = await fn();
-        const data = extractJson(r.text);
-        const list = (Array.isArray(data.jerin) ? data.jerin : []).slice(0, 8).map(function (x) {
-          const host = String(x.kafa || '').toLowerCase().replace(/^www\./, '');
-          const hit = host && r.sources.find(function (c) { return String(c.title || '').toLowerCase().replace(/^www\./, '').includes(host) || host.includes(String(c.title || '').toLowerCase().replace(/^www\./, '')); });
-          return { kwanan: clean(x.kwanan, 10), taken: clean(x.taken, 300), bayani: clean(x.bayani, 600), kudi: clean(x.kudi, 120), kafa: clean(x.kafa, 80), url: hit ? hit.url : '' };
-        });
-        return jsonResponse({ jerin: list, kammala: !!data.kammala || !list.length, hujjoji: r.sources.length }, 200);
+        const out = extractJson(await callGemini(Object.assign({}, env, { GEMINI_MODEL: m }), ask, [], true));
+        return jsonResponse({ jerin: Array.isArray(out.jerin) ? out.jerin : [] }, 200);
       } catch (e) {
-        errors.push(name + ': ' + String(e.message).replace(/\s+/g, ' ').slice(0, 110));
+        errors.push(m + ': ' + String(e.message).replace(/\s+/g, ' ').slice(0, 90));
       }
     }
-    const quota = errors.some(function (x) { return /429|quota/i.test(x); });
-    return jsonResponse({ error: (errors.join(' | ') || 'GEMINI_API_KEY is not configured.') + (quota ? ' | Quota ta kare: Google Search ba ya cikin free tier. Kunna billing a Google AI Studio, ko saka OPENROUTER_API_KEY mai credit.' : '') }, 502);
+    return jsonResponse({ error: errors.join(' | ') }, 502);
   }
+
+  if (task === 'tattara') return tattara(body, env, clean);
 
   if (task === 'fassara') {
     const list = (Array.isArray(body.jerin) ? body.jerin : []).slice(0, 10).map(function (t, i) { return (i + 1) + '. ' + clean(t, 300); }).join('\n');
