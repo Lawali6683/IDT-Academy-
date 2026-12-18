@@ -116,6 +116,22 @@
 input, select, textarea, button { -webkit-appearance: none; appearance: none; }
 select { background-image: linear-gradient(45deg, transparent 50%, var(--navy) 50%), linear-gradient(135deg, var(--navy) 50%, transparent 50%); background-position: calc(100% - 20px) 55%, calc(100% - 14px) 55%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 36px; }
 input[type="checkbox"] { -webkit-appearance: auto; appearance: auto; }
+html, body { max-width: 100%; overflow-x: hidden; }
+.wrap { grid-template-columns: minmax(0, 1fr); width: 100%; }
+.wrap > *, .stats, .stat, .a-card, .search { min-width: 0; max-width: 100%; }
+.stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stat b { font-size: clamp(15px, 4.6vw, 20px); overflow-wrap: anywhere; }
+.mini { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mini b { font-size: clamp(12px, 3.6vw, 15px); overflow-wrap: anywhere; }
+.a-head .a-av, .a-head .a-tools { flex: 0 0 auto; }
+.a-av { position: relative; }
+.rank-badge { position: absolute; right: -8px; bottom: -4px; background: var(--navy); color: var(--gold); font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 2px solid #fff; }
+.a-tools { display: flex; gap: 6px; align-self: flex-start; }
+.icon-btn { width: 38px; height: 38px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; color: var(--navy); display: grid; place-items: center; cursor: pointer; font-size: 14px; }
+.icon-btn:hover { background: var(--bg); }
+.icon-btn.danger { color: var(--red); border-color: #f5b8bf; background: #fdecee; }
+.a-info { overflow-wrap: anywhere; }
+.a-actions .btn { min-width: 0; }
 </style>
 </head>
 <body>
@@ -124,7 +140,7 @@ input[type="checkbox"] { -webkit-appearance: auto; appearance: auto; }
 <div class="toast-wrap" id="toastWrap"></div>
 
 <header class="topbar">
-  <div class="nav-links"><a class="on" href="admin-ambasador.html">Ambassadors</a><a href="adminpay.html">Withdrawals</a></div>
+  <div class="nav-links"><a class="on" href="admin-ambasador.html">Ambassadors</a><a href="admin-pay.html">Withdrawals</a></div>
   <a class="top-link" href="#" id="logoutBtn"><i class="fa-solid fa-right-from-bracket"></i></a>
 </header>
 
@@ -136,7 +152,20 @@ input[type="checkbox"] { -webkit-appearance: auto; appearance: auto; }
 
 <div class="overlay" id="detailOverlay"><div class="sheet"><div class="sheet-head"><h3>Details</h3><button type="button" data-close="detailOverlay" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div><div id="detailBody"></div></div></div>
 <div class="overlay" id="cardOverlay"><div class="sheet"><div class="sheet-head"><h3>ID Card</h3><button type="button" data-close="cardOverlay" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div><div class="stack" id="cardBody"></div><div class="a-actions"><button class="btn btn-navy btn-small" id="cardPng"><i class="fa-solid fa-image"></i> PNG</button><button class="btn btn-outline btn-small" id="cardPdf"><i class="fa-solid fa-file-pdf"></i> PDF</button></div></div></div>
-<div class="overlay" id="cfOverlay"><div class="sheet"><div class="sheet-head"><h3 id="cfTitle"></h3></div><p id="cfMsg" class="sub" style="margin:0"></p></div></div>
+<div class="overlay" id="cfOverlay"><div class="sheet"><div class="sheet-head"><h3 id="cfTitle"></h3></div><p id="cfMsg" class="sub" style="margin:0"></p><div class="a-actions"><button class="btn btn-outline" id="cfNo">Cancel</button><button class="btn btn-danger" id="cfYes"></button></div></div></div>
+<div class="overlay" id="editOverlay"><form class="sheet" id="editForm" novalidate>
+  <div class="sheet-head"><h3>Edit ambassador</h3><button type="button" data-close="editOverlay" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+  <div class="field"><label for="eName">Full name</label><input id="eName"></div>
+  <div class="field"><label for="ePhone">Phone number</label><input id="ePhone" inputmode="tel"></div>
+  <div class="field"><label for="eGender">Gender</label><select id="eGender"><option value="Male">Male</option><option value="Female">Female</option></select></div>
+  <div class="field"><label for="eType">Ambassador type</label><select id="eType"><option value="State">State</option><option value="LGA">LGA</option><option value="Community">Community</option><option value="Campus">Campus</option></select></div>
+  <div class="field"><label for="eCountry">Country</label><input id="eCountry"></div>
+  <div class="field"><label for="eState">State</label><input id="eState"></div>
+  <div class="field"><label for="eLga">Local Government Area</label><input id="eLga"></div>
+  <div class="field"><label for="eAddress">Address</label><textarea id="eAddress"></textarea></div>
+  <div class="error-box" id="editErr"></div>
+  <button class="btn btn-gold btn-block" id="editSave" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save changes</button>
+</form></div>
 
 <script>
 (function () {
@@ -323,7 +352,7 @@ function renderTotals() {
     ['fa-sack-dollar', '₦' + money(sum('earned')), 'Commission earned'],
     ['fa-wallet', '₦' + money(sum('balance')), 'Balances held'],
     ['fa-money-bill-transfer', '₦' + money(sum('withdrawn')), 'Withdrawn']
-  ].map((s) => '<div class="stat"><i class="fa-solid ' + s[0] + '"></i><b style="font-size:19px">' + s[1] + '</b><span>' + s[2] + '</span></div>').join('');
+  ].map((s) => '<div class="stat"><i class="fa-solid ' + s[0] + '"></i><b>' + s[1] + '</b><span>' + s[2] + '</span></div>').join('');
 }
 
 function renderList() {
@@ -332,7 +361,7 @@ function renderList() {
   $('list').innerHTML = rows.length ? rows.map((a) => {
     const p = a.profile;
     const rank = all.indexOf(a) + 1;
-    return '<div class="a-card"><div class="a-head"><img src="' + esc(p.photo_url || 'https://i.imgur.com/pk3ezM5.png') + '" alt=""><div><b>' + esc(p.full_name) + '</b><small>' + esc((p.ambassador_type || 'Community') + ' • ' + [p.lga, p.state].filter(Boolean).join(', ')) + '</small><small>' + esc(p.amb_card_id || '') + '</small></div><span class="rank">#' + rank + '</span></div>' +
+    return '<div class="a-card"><div class="a-head"><div class="a-av"><img src="' + esc(p.photo_url || 'https://i.imgur.com/pk3ezM5.png') + '" alt=""><span class="rank-badge">#' + rank + '</span></div><div class="a-info"><b>' + esc(p.full_name) + '</b><small>' + esc((p.ambassador_type || 'Community') + ' • ' + [p.lga, p.state].filter(Boolean).join(', ')) + '</small><small>' + esc(p.amb_card_id || '') + '</small></div><div class="a-tools"><button class="icon-btn" data-act="edit" data-id="' + esc(a.id) + '" aria-label="Edit ambassador"><i class="fa-solid fa-pen"></i></button><button class="icon-btn danger" data-act="delete" data-id="' + esc(a.id) + '" aria-label="Delete ambassador"><i class="fa-solid fa-trash-can"></i></button></div></div>' +
       '<div class="mini"><div><b>' + a.total + '</b><span>Registered</span></div><div><b>' + a.paid + '</b><span>Paid</span></div><div><b>' + a.unpaid + '</b><span>Unpaid</span></div><div><b>₦' + money(a.earned) + '</b><span>Earned</span></div><div><b>₦' + money(a.balance) + '</b><span>Balance</span></div><div><b>₦' + money(a.withdrawn) + '</b><span>Withdrawn</span></div></div>' +
       '<div class="a-actions"><button class="btn btn-navy btn-small" data-act="detail" data-id="' + esc(a.id) + '"><i class="fa-solid fa-circle-info"></i> Details</button><button class="btn btn-outline btn-small" data-act="agree" data-id="' + esc(a.id) + '"><i class="fa-solid fa-file-contract"></i> Agreement</button><button class="btn btn-gold btn-small" data-act="card" data-id="' + esc(a.id) + '"><i class="fa-solid fa-id-card"></i> ID Card</button></div></div>';
   }).join('') : '<div class="empty"><i class="fa-solid fa-user-slash"></i>No ambassadors found.</div>';
@@ -395,6 +424,103 @@ async function loadAmbassadors() {
   }).sort((a, b) => b.paid - a.paid || b.total - a.total);
 }
 
+let editing = null;
+
+function showEditError(msg) {
+  const box = $('editErr');
+  box.textContent = msg;
+  box.style.display = 'block';
+}
+
+function setSelect(sel, value) {
+  const v = value && value !== 'N/A' ? String(value) : '';
+  if (v && !Array.from(sel.options).some((o) => o.value === v)) sel.add(new Option(v, v));
+  sel.value = v || sel.options[0].value;
+}
+
+function openEdit(a) {
+  editing = a;
+  const p = a.profile;
+  $('eName').value = p.full_name || '';
+  $('ePhone').value = p.phone || '';
+  setSelect($('eGender'), p.gender);
+  setSelect($('eType'), p.ambassador_type || 'Community');
+  $('eCountry').value = p.country && p.country !== 'N/A' ? p.country : '';
+  $('eState').value = p.state && p.state !== 'N/A' ? p.state : '';
+  $('eLga').value = p.lga && p.lga !== 'N/A' ? p.lga : '';
+  $('eAddress').value = p.address && p.address !== 'N/A' ? p.address : '';
+  $('editErr').style.display = 'none';
+  toggle('editOverlay', true);
+}
+
+$('editForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!editing) return;
+  $('editErr').style.display = 'none';
+  const name = $('eName').value.trim();
+  const phone = $('ePhone').value.trim();
+  if (name.length < 3) return showEditError('Enter a valid full name.');
+  if (phone.length < 7) return showEditError('Enter a valid phone number.');
+
+  const btn = $('editSave');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+  try {
+    const cur = await supabase.from('user_profiles').select('id, user_data').eq('id', editing.id).maybeSingle();
+    if (cur.error || !cur.data) throw new Error('Could not load this ambassador. Please try again.');
+    const merged = Object.assign({}, cur.data.user_data, {
+      full_name: name,
+      phone: phone,
+      gender: $('eGender').value,
+      ambassador_type: $('eType').value,
+      country: $('eCountry').value.trim() || 'N/A',
+      state: $('eState').value.trim() || 'N/A',
+      lga: $('eLga').value.trim() || 'N/A',
+      address: $('eAddress').value.trim() || 'N/A'
+    });
+    const up = await supabase.from('user_profiles').update({ user_data: merged }).eq('id', editing.id).select('id');
+    if (up.error || !up.data || !up.data.length) throw new Error('Could not save. You may not have permission to edit this profile.');
+    editing.profile = merged;
+    toggle('editOverlay', false);
+    renderList();
+    toast('success', 'Saved', 'The ambassador details have been updated.');
+  } catch (err) {
+    showEditError(err.message || 'Could not save. Please try again.');
+  }
+  btn.disabled = false;
+  btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Save changes';
+});
+
+async function deleteAmbassador(a) {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error('Your session has expired. Please log in again.');
+  const res = await fetch('/api/ambdelete', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+    body: JSON.stringify({ id: a.id, apikey: supabase.supabaseKey || '' })
+  });
+  const out = await res.json().catch(() => null);
+  if (!out) throw new Error('The delete service is not available. Make sure functions/api/ambdelete.js is deployed.');
+  if (!res.ok || !out.success) throw new Error(out.error || 'Could not delete this ambassador.');
+}
+
+function askDelete(a) {
+  const p = a.profile;
+  confirmBox('Delete ambassador?', 'This permanently deletes ' + (p.full_name || 'this ambassador') + ' (' + (p.amb_card_id || 'no ID') + '), including their login and balance of ₦' + money(a.balance) + '. They will be able to register again as a new ambassador. Payment history is kept. This cannot be undone.', 'Delete permanently', async () => {
+    try {
+      await deleteAmbassador(a);
+      all = all.filter((x) => x !== a);
+      renderTotals();
+      renderList();
+      toast('success', 'Deleted', 'The ambassador has been deleted and can register again.');
+    } catch (err) {
+      toast('error', 'Delete failed', err.message || 'Please try again.');
+    }
+  });
+}
+
+$('cfNo').addEventListener('click', () => toggle('cfOverlay', false));
+
 $('list').addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-act]');
   if (!btn) return;
@@ -402,6 +528,8 @@ $('list').addEventListener('click', (e) => {
   if (!a) return;
   if (btn.dataset.act === 'detail') showDetail(a);
   if (btn.dataset.act === 'card') showCard(a);
+  if (btn.dataset.act === 'edit') openEdit(a);
+  if (btn.dataset.act === 'delete') askDelete(a);
   if (btn.dataset.act === 'agree') busy(btn, () => viewAgreement(a.profile))();
 });
 
