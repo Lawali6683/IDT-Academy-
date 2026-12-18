@@ -116,6 +116,22 @@
 input, select, textarea, button { -webkit-appearance: none; appearance: none; }
 select { background-image: linear-gradient(45deg, transparent 50%, var(--navy) 50%), linear-gradient(135deg, var(--navy) 50%, transparent 50%); background-position: calc(100% - 20px) 55%, calc(100% - 14px) 55%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 36px; }
 input[type="checkbox"] { -webkit-appearance: auto; appearance: auto; }
+html, body { max-width: 100%; overflow-x: hidden; }
+.wrap { grid-template-columns: minmax(0, 1fr); width: 100%; }
+.wrap > *, .stats, .stat, .a-card, .search { min-width: 0; max-width: 100%; }
+.stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stat b { font-size: clamp(15px, 4.6vw, 20px); overflow-wrap: anywhere; }
+.mini { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mini b { font-size: clamp(12px, 3.6vw, 15px); overflow-wrap: anywhere; }
+.a-head .a-av, .a-head .a-tools { flex: 0 0 auto; }
+.a-av { position: relative; }
+.rank-badge { position: absolute; right: -8px; bottom: -4px; background: var(--navy); color: var(--gold); font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 2px solid #fff; }
+.a-tools { display: flex; gap: 6px; align-self: flex-start; }
+.icon-btn { width: 38px; height: 38px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; color: var(--navy); display: grid; place-items: center; cursor: pointer; font-size: 14px; }
+.icon-btn:hover { background: var(--bg); }
+.icon-btn.danger { color: var(--red); border-color: #f5b8bf; background: #fdecee; }
+.a-info { overflow-wrap: anywhere; }
+.a-actions .btn { min-width: 0; }
 </style>
 </head>
 <body>
@@ -124,7 +140,7 @@ input[type="checkbox"] { -webkit-appearance: auto; appearance: auto; }
 <div class="toast-wrap" id="toastWrap"></div>
 
 <header class="topbar">
-  <div class="nav-links"><a href="admin-ambasador.html">Ambassadors</a><a class="on" href="adminpay.html">Withdrawals</a></div>
+  <div class="nav-links"><a href="admin-ambasador.html">Ambassadors</a><a class="on" href="admin-pay.html">Withdrawals</a></div>
   <a class="top-link" href="#" id="logoutBtn"><i class="fa-solid fa-right-from-bracket"></i></a>
 </header>
 
@@ -340,17 +356,46 @@ async function loadPending() {
 async function loadPaid() {
   $('list').innerHTML = '<div class="empty"><i class="fa-solid fa-spinner fa-spin"></i>Loading...</div>';
   try {
-    const { data, error } = await supabase.from('completepay').select('id, complete_pay, date_complet').eq('complete_pay->>type', 'ambassador').order('date_complet', { ascending: false }).limit(200);
-    if (error) throw error;
-    const rows = data || [];
-    $('list').innerHTML = rows.length ? rows.map((r) => {
+    const [cp, people] = await Promise.all([
+      supabase.from('completepay').select('id, complete_pay, date_complet').order('date_complet', { ascending: false }).limit(500),
+      fetchAll(() => supabase.from('user_profiles').select('id, user_data').eq('user_data->>account_type', 'ambassador').order('id')).catch(() => [])
+    ]);
+    if (cp.error) toast('error', 'Could not read payment history', cp.error.message || 'The completepay table may be blocked for this account.');
+
+    const ids = new Set(people.map((p) => String(p.id)));
+    const key = (d) => (Number(d.amount) || 0).toFixed(2) + '|' + (d.account_number || '') + '|' + String(d.paid_date || d.date || '').slice(0, 10);
+    const seen = new Set();
+    const rows = [];
+
+    (cp.data || []).forEach((r) => {
       const d = r.complete_pay || {};
-      return '<div class="a-card"><div class="a-head"><div><b>' + esc(d.user_name || d.account_name || 'Ambassador') + '</b><small>' + esc(d.user_email || '') + '</small></div><span class="badge ok">Paid</span></div>' +
+      if (d.type === 'ambassador' || ids.has(String(d.user_id))) {
+        seen.add(key(d));
+        rows.push({ d: d, at: d.paid_date || r.date_complet });
+      }
+    });
+
+    people.forEach((p) => {
+      const ud = p.user_data || {};
+      (Array.isArray(ud.transactions) ? ud.transactions : []).forEach((t) => {
+        if (!t) return;
+        const k = key(t);
+        if (seen.has(k)) return;
+        seen.add(k);
+        rows.push({ d: Object.assign({ user_name: ud.full_name, user_email: ud.email }, t), at: t.paid_date || t.date });
+      });
+    });
+
+    rows.sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0));
+
+    $('list').innerHTML = rows.length ? rows.map((r) => {
+      const d = r.d;
+      return '<div class="a-card"><div class="a-head"><div class="a-info"><b>' + esc(d.user_name || d.account_name || 'Ambassador') + '</b><small>' + esc(d.user_email || '') + '</small></div><span class="badge ok">Paid</span></div>' +
         '<div class="a-row"><i class="fa-solid fa-naira-sign"></i> <b>₦' + money(d.amount) + '</b></div>' +
         '<div class="a-row"><i class="fa-solid fa-building-columns"></i> ' + esc(d.bank_name || '') + ' • ' + esc(d.account_number || '') + '</div>' +
         '<div class="a-row"><i class="fa-solid fa-user"></i> ' + esc(d.account_name || '') + '</div>' +
-        '<div class="a-row"><i class="fa-solid fa-check-circle" style="color:var(--green)"></i> ' + esc(fmtDate(d.paid_date || r.date_complet)) + ' • ' + esc(d.paid_by || 'admin') + '</div></div>';
-    }).join('') : '<div class="empty"><i class="fa-solid fa-receipt"></i>No payments recorded yet.</div>';
+        '<div class="a-row"><i class="fa-solid fa-check-circle" style="color:var(--green)"></i> ' + esc(fmtDate(r.at)) + ' • ' + esc(d.paid_by || 'admin') + '</div></div>';
+    }).join('') : '<div class="empty"><i class="fa-solid fa-receipt"></i>No payments found. If you have already paid someone, the payment history may be blocked for this account.</div>';
   } catch (e) {
     $('list').innerHTML = '<div class="empty">Could not load. Make sure you are logged in with the admin account, then reload the page.</div>';
   }
