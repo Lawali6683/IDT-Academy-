@@ -206,10 +206,32 @@ html, body { max-width: 100%; overflow-x: hidden; }
 </div>
 
 <script type="module">
-import { supabase } from '../supabase.js';
-import { BANKS } from './banks.js';
-import { downloadAgreement, viewAgreement } from './agreement.js?v=3';
-import { cardImages, downloadCardPng, downloadCardPdf } from './idcard.js?v=3';
+let supabase = null;
+for (const path of ['../supabase.js', '/supabase.js', './supabase.js', '../js/supabase.js', '/js/supabase.js']) {
+  try {
+    supabase = (await import(path)).supabase;
+    if (supabase) break;
+  } catch (e) {}
+}
+if (!supabase) {
+  const msg = 'supabase.js was not found. Put it in the site root or next to this page, then reload.';
+  const box = document.querySelector('#loader p') || document.getElementById('loginError');
+  if (box) { box.textContent = msg; box.style.display = 'block'; }
+  const bar = document.querySelector('#loader .loader-bar');
+  if (bar) bar.style.display = 'none';
+  throw new Error(msg);
+}
+
+const optional = async (path) => { try { return await import(path); } catch (e) { return {}; } };
+const missing = async () => { throw new Error('A required file is missing.'); };
+const BANKS = (await optional('./banks.js')).BANKS || [];
+const agMod = await optional('./agreement.js?v=3');
+const downloadAgreement = agMod.downloadAgreement || missing;
+const viewAgreement = agMod.viewAgreement || missing;
+const idMod = await optional('./idcard.js?v=3');
+const cardImages = idMod.cardImages || missing;
+const downloadCardPng = idMod.downloadCardPng || missing;
+const downloadCardPdf = idMod.downloadCardPdf || missing;
 
 const $ = (id) => document.getElementById(id);
 const MIN = 1000;
@@ -474,6 +496,15 @@ async function loadHistory() {
     const rows = [];
     (p.data || []).forEach((r) => rows.push({ d: r.pending_pay || {}, paid: false, at: (r.pending_pay || {}).date }));
     (c.data || []).forEach((r) => rows.push({ d: r.complete_pay || {}, paid: true, at: (r.complete_pay || {}).paid_date || r.date_complet }));
+    const keyOf = (d) => (Number(d.amount) || 0).toFixed(2) + '|' + (d.account_number || '') + '|' + String(d.paid_date || d.date || '').slice(0, 10);
+    const seen = new Set(rows.filter((r) => r.paid).map((r) => keyOf(r.d)));
+    (Array.isArray(state.profile.transactions) ? state.profile.transactions : []).forEach((t) => {
+      if (!t) return;
+      const k = keyOf(t);
+      if (seen.has(k)) return;
+      seen.add(k);
+      rows.push({ d: t, paid: true, at: t.paid_date || t.date });
+    });
     rows.sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0));
     if (!rows.length) { box.innerHTML = '<div class="empty"><i class="fa-solid fa-receipt"></i>You have not made any withdrawal yet.</div>'; return; }
     box.innerHTML = rows.map((r) => {
